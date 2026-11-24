@@ -14,6 +14,17 @@ use std::{collections::BTreeSet, fs, path::Path};
 const ID: &str = "census-comparison-2016-2021";
 const URL: &str = "https://www150.statcan.gc.ca/n1/daily-quotidien/220921/t004b-eng.csv";
 
+/// The 2016 and 2021 percentages of a data row for geography `g`.
+fn percents(h: &csv::StringRecord, g: &str) -> Result<(f64, f64), E> {
+    let (a, b): (f64, f64) = (h[5].parse()?, h[6].parse()?);
+    for v in [a, b] {
+        if !(0.0..=100.0).contains(&v) {
+            return Err(format!("comparison value outside 0-100: {g}").into());
+        }
+    }
+    Ok((a, b))
+}
+
 /// (geography, is metro section, 2016 value, 2021 value) rows of the renter columns.
 fn parse(b: &[u8]) -> Result<Vec<(String, bool, f64, f64)>, E> {
     let text = std::str::from_utf8(b)?.trim_start_matches('\u{feff}');
@@ -45,12 +56,7 @@ fn parse(b: &[u8]) -> Result<Vec<(String, bool, f64, f64)>, E> {
         if !years || h.len() < 7 || h[5].parse::<f64>().is_err() {
             continue;
         }
-        let (a, b): (f64, f64) = (h[5].parse()?, h[6].parse()?);
-        for v in [a, b] {
-            if !(0.0..=100.0).contains(&v) {
-                return Err(format!("comparison value outside 0-100: {g}").into());
-            }
-        }
+        let (a, b) = percents(&h, g)?;
         if !seen.insert(g.to_owned()) {
             return Err(format!("duplicate comparison geography {g}").into());
         }

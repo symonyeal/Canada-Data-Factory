@@ -41,36 +41,55 @@ pub fn write(p: impl AsRef<Path>, d: &Value) -> Result<(), E> {
     Ok(())
 }
 
+/// Open official table `id`, recording its source in `s`.
+fn open(r: &Path, id: &str, s: &mut Vec<Value>) -> Result<statcan::Table, E> {
+    let t = statcan::Table::open(r, id)?;
+    s.push(t.source.clone());
+    Ok(t)
+}
+
+type Adapter = fn(&mut statcan::Table, &mut place::Registry) -> Result<Vec<place::Obs>, E>;
+
+/// Single-table adapters read after the vacancy tables, in registry priority order.
+const TABLES: [(&str, Adapter); 7] = [
+    ("18100005", sources::cpi),
+    ("11100190", sources::income),
+    ("17100005", sources::population),
+    ("17100148", sources::population),
+    ("34100126", sources::starts),
+    ("46100085", sources::chs),
+    ("46100086", sources::chs),
+];
+
+/// Observations, source records and reconciliation of every official table.
+fn official(r: &Path, g: &mut place::Registry) -> Result<(Vec<place::Obs>, Vec<Value>, Value), E> {
+    let mut o = Vec::new();
+    let mut s = Vec::new();
+    // Census first: its 2021 names and classifications take precedence in the registry.
+    o.extend(census::by_group(&mut open(r, "98100252", &mut s)?, g)?);
+    let (c, k) = census::communities(&mut open(r, "98100255", &mut s)?, g)?;
+    o.extend(c);
+    let checks = census::reconcile(&o, &k)?;
+    o.extend(sources::rents(&mut open(r, "34100133", &mut s)?, g)?);
+    let mut v = [open(r, "34100130", &mut s)?, open(r, "34100131", &mut s)?];
+    let (vac, n) = sources::vacancy(&mut v, g)?;
+    o.extend(vac);
+    for (id, adapter) in TABLES {
+        o.extend(adapter(&mut open(r, id, &mut s)?, g)?);
+    }
+    let (h, ho) = history::run(r, g)?;
+    s.push(h);
+    o.extend(ho);
+    let reconciliation = json!({"burden_98100252_vs_98100255": checks,
+        "vacancy_metro_vs_agglomeration_table_conflicts": n});
+    Ok((o, s, reconciliation))
+}
+
 /// Read every official table from the cache (downloading what is missing) and write the
 /// processed places, observations and source records.
 fn fetch(r: &Path) -> Result<(), E> {
     let mut g = place::Registry::default();
-    let mut o = Vec::new();
-    let mut s = Vec::new();
-    let open = |id: &str, s: &mut Vec<Value>| -> Result<statcan::Table, E> {
-        let t = statcan::Table::open(r, id)?;
-        s.push(t.source.clone());
-        Ok(t)
-    };
-    // Census first: its 2021 names and classifications take precedence in the registry.
-    o.extend(census::by_group(&mut open("98100252", &mut s)?, &mut g)?);
-    let (c, k) = census::communities(&mut open("98100255", &mut s)?, &mut g)?;
-    o.extend(c);
-    let checks = census::reconcile(&o, &k)?;
-    o.extend(sources::rents(&mut open("34100133", &mut s)?, &mut g)?);
-    let mut v = [open("34100130", &mut s)?, open("34100131", &mut s)?];
-    let (vac, n) = sources::vacancy(&mut v, &mut g)?;
-    o.extend(vac);
-    o.extend(sources::cpi(&mut open("18100005", &mut s)?, &mut g)?);
-    o.extend(sources::income(&mut open("11100190", &mut s)?, &mut g)?);
-    o.extend(sources::population(&mut open("17100005", &mut s)?, &mut g)?);
-    o.extend(sources::population(&mut open("17100148", &mut s)?, &mut g)?);
-    o.extend(sources::starts(&mut open("34100126", &mut s)?, &mut g)?);
-    o.extend(sources::chs(&mut open("46100085", &mut s)?, &mut g)?);
-    o.extend(sources::chs(&mut open("46100086", &mut s)?, &mut g)?);
-    let (h, ho) = history::run(r, &mut g)?;
-    s.push(h);
-    o.extend(ho);
+    let (mut o, s, reconciliation) = official(r, &mut g)?;
     // Population is published for both tables' Canada row; keep the first (provincial table).
     let mut seen = std::collections::BTreeSet::new();
     o.retain(|x| x.measure != "population" || seen.insert((x.place.clone(), x.year)));
@@ -81,8 +100,7 @@ fn fetch(r: &Path) -> Result<(), E> {
     place::save(stage.path(), &g, &mut o)?;
     write(
         stage.path().join("sources.json"),
-        &json!({"tables": s, "reconciliation": {"burden_98100252_vs_98100255": checks,
-            "vacancy_metro_vs_agglomeration_table_conflicts": n}}),
+        &json!({"tables": s, "reconciliation": reconciliation}),
     )?;
     validate_processed(r, stage.path())?;
     stage.commit(json!({"kind": "official tables"}))?;

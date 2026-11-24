@@ -74,7 +74,8 @@ struct Community {
     pct: f64,
 }
 
-type V = BTreeMap<(String, String, String, i32), f64>;
+type Key = (String, String, String, i32);
+type V = BTreeMap<Key, f64>;
 
 fn lookup(o: &[Obs]) -> V {
     o.iter().filter_map(|x| Some((x.key(), x.value?))).collect()
@@ -91,6 +92,168 @@ fn derived(m: &str, cat: &str, k: &str, y: i32, x: f64, src: &str) -> Obs {
     o
 }
 
+/// province key "pr-<code>" of place `k`
+fn province(pr: &BTreeMap<&str, &str>, k: &str) -> String {
+    format!("pr-{}", pr.get(k).copied().unwrap_or_default())
+}
+
+/// Rent deflated with the province's all-items CPI (province key `g`) in base-year dollars,
+/// and its change on the previous year.
+fn derive_rent(d: &mut Vec<Obs>, v: &V, g: &str, b: i32, x: &Obs, z: f64) {
+    if let (Some(c0), Some(c1)) = (get(v, "cpi", "all", g, x.year), get(v, "cpi", "all", g, b)) {
+        d.push(derived(
+            "rent_real",
+            &x.cat,
+            &x.place,
+            x.year,
+            z * c1 / c0,
+            "derived: 34100133 x 18100005",
+        ));
+    }
+    if let Some(z0) = get(v, "rent", &x.cat, &x.place, x.year - 1)
+        && z0 > 0.0
+    {
+        d.push(derived(
+            "rent_change",
+            &x.cat,
+            &x.place,
+            x.year,
+            100.0 * (z / z0 - 1.0),
+            "derived: 34100133",
+        ));
+    }
+}
+
+/// The rent CPI relative to all items, and its inflation on the previous year.
+fn derive_cpi_rent(d: &mut Vec<Obs>, v: &V, x: &Obs, z: f64) {
+    if let Some(c) = get(v, "cpi", "all", &x.place, x.year) {
+        d.push(derived(
+            "rent_relative",
+            "",
+            &x.place,
+            x.year,
+            100.0 * z / c,
+            "derived: 18100005",
+        ));
+    }
+    if let Some(z0) = get(v, "cpi", "rent", &x.place, x.year - 1) {
+        d.push(derived(
+            "rent_inflation",
+            "",
+            &x.place,
+            x.year,
+            100.0 * (z / z0 - 1.0),
+            "derived: 18100005",
+        ));
+    }
+}
+
+/// Starts per 1,000 residents and the apartment share of total starts.
+fn derive_starts(d: &mut Vec<Obs>, v: &V, x: &Obs, z: f64) {
+    if let Some(n) = get(v, "population", "", &x.place, x.year)
+        && n > 0.0
+    {
+        d.push(derived(
+            "starts_per_1000",
+            "",
+            &x.place,
+            x.year,
+            1000.0 * z / n,
+            "derived: 34100126 / 17100005",
+        ));
+    }
+    if let Some(a) = get(v, "starts", "apartment", &x.place, x.year)
+        && z > 0.0
+    {
+        d.push(derived(
+            "apartment_share",
+            "",
+            &x.place,
+            x.year,
+            100.0 * a / z,
+            "derived: 34100126",
+        ));
+    }
+}
+
+/// Keys of the observations that calculation `x` reads.
+fn input_keys(x: &Obs, pr: &BTreeMap<&str, &str>, b: i32) -> Vec<Key> {
+    let key = |m: &str, c: &str, k: &str, y| (m.to_owned(), c.to_owned(), k.to_owned(), y);
+    match x.measure.as_str() {
+        "rent_real" => {
+            let g = province(pr, &x.place);
+            vec![
+                key("rent", &x.cat, &x.place, x.year),
+                key("cpi", "all", &g, x.year),
+                key("cpi", "all", &g, b),
+            ]
+        }
+        "rent_change" => vec![
+            key("rent", &x.cat, &x.place, x.year),
+            key("rent", &x.cat, &x.place, x.year - 1),
+        ],
+        "rent_relative" => vec![
+            key("cpi", "rent", &x.place, x.year),
+            key("cpi", "all", &x.place, x.year),
+        ],
+        "rent_inflation" => vec![
+            key("cpi", "rent", &x.place, x.year),
+            key("cpi", "rent", &x.place, x.year - 1),
+        ],
+        "starts_per_1000" => vec![
+            key("starts", "total", &x.place, x.year),
+            key("population", "", &x.place, x.year),
+        ],
+        "apartment_share" => vec![
+            key("starts", "apartment", &x.place, x.year),
+            key("starts", "total", &x.place, x.year),
+        ],
+        _ => unreachable!("unknown calculation"),
+    }
+}
+
+/// Vintage, status and lineage of calculation `x` from its input rows.
+fn trace(x: &mut Obs, rows: Vec<&Obs>) {
+    let vintages: std::collections::BTreeSet<_> = rows
+        .iter()
+        .filter(|a| !a.vintage.is_empty())
+        .map(|a| a.vintage.as_str())
+        .collect();
+    x.vintage = vintages.iter().copied().collect::<Vec<_>>().join(" / ");
+    let flags: std::collections::BTreeSet<_> = rows
+        .iter()
+        .filter(|a| !a.status.is_empty())
+        .map(|a| a.status.as_str())
+        .collect();
+    x.status = std::iter::once("derived")
+        .chain(flags)
+        .collect::<Vec<_>>()
+        .join("; ");
+    let comparability = if vintages.len() > 1 {
+        "Inputs use different geography vintages; boundary changes may affect comparison."
+    } else if rows.iter().any(|a| a.vintage.is_empty()) {
+        "Geography vintage is unavailable for at least one input; comparability is not established."
+    } else {
+        "Inputs share a geography vintage; survey composition can still change."
+    };
+    x.lineage = Some(Lineage {
+        transform: x.measure.clone(),
+        comparability: format!("{comparability} Input intervals are not propagated."),
+        inputs: rows
+            .into_iter()
+            .map(|a| Input {
+                measure: a.measure.clone(),
+                cat: a.cat.clone(),
+                place: a.place.clone(),
+                year: a.year,
+                source: a.source.clone(),
+                vintage: a.vintage.clone(),
+                status: a.status.clone(),
+            })
+            .collect(),
+    });
+}
+
 /// Series computed from published values. Nothing is filled where an input is missing.
 fn derive(p: &[Place], o: &[Obs]) -> Vec<Obs> {
     let v = lookup(o);
@@ -105,164 +268,16 @@ fn derive(p: &[Place], o: &[Obs]) -> Vec<Obs> {
     for x in o {
         let Some(z) = x.value else { continue };
         match x.measure.as_str() {
-            "rent" => {
-                // Deflated with the province's all-items CPI, in base-year dollars.
-                let ppr = pr.get(x.place.as_str()).copied().unwrap_or_default();
-                let g = format!("pr-{ppr}");
-                if let (Some(c0), Some(c1)) = (
-                    get(&v, "cpi", "all", &g, x.year),
-                    get(&v, "cpi", "all", &g, b),
-                ) {
-                    d.push(derived(
-                        "rent_real",
-                        &x.cat,
-                        &x.place,
-                        x.year,
-                        z * c1 / c0,
-                        "derived: 34100133 x 18100005",
-                    ));
-                }
-                if let Some(z0) = get(&v, "rent", &x.cat, &x.place, x.year - 1)
-                    && z0 > 0.0
-                {
-                    d.push(derived(
-                        "rent_change",
-                        &x.cat,
-                        &x.place,
-                        x.year,
-                        100.0 * (z / z0 - 1.0),
-                        "derived: 34100133",
-                    ));
-                }
-            }
-            "cpi" if x.cat == "rent" => {
-                if let Some(c) = get(&v, "cpi", "all", &x.place, x.year) {
-                    d.push(derived(
-                        "rent_relative",
-                        "",
-                        &x.place,
-                        x.year,
-                        100.0 * z / c,
-                        "derived: 18100005",
-                    ));
-                }
-                if let Some(z0) = get(&v, "cpi", "rent", &x.place, x.year - 1) {
-                    d.push(derived(
-                        "rent_inflation",
-                        "",
-                        &x.place,
-                        x.year,
-                        100.0 * (z / z0 - 1.0),
-                        "derived: 18100005",
-                    ));
-                }
-            }
-            "starts" if x.cat == "total" => {
-                if let Some(n) = get(&v, "population", "", &x.place, x.year)
-                    && n > 0.0
-                {
-                    d.push(derived(
-                        "starts_per_1000",
-                        "",
-                        &x.place,
-                        x.year,
-                        1000.0 * z / n,
-                        "derived: 34100126 / 17100005",
-                    ));
-                }
-                if let Some(a) = get(&v, "starts", "apartment", &x.place, x.year)
-                    && z > 0.0
-                {
-                    d.push(derived(
-                        "apartment_share",
-                        "",
-                        &x.place,
-                        x.year,
-                        100.0 * a / z,
-                        "derived: 34100126",
-                    ));
-                }
-            }
+            "rent" => derive_rent(&mut d, &v, &province(&pr, &x.place), b, x, z),
+            "cpi" if x.cat == "rent" => derive_cpi_rent(&mut d, &v, x, z),
+            "starts" if x.cat == "total" => derive_starts(&mut d, &v, x, z),
             _ => {}
         }
     }
     let inputs: BTreeMap<_, _> = o.iter().map(|x| (x.key(), x)).collect();
     for x in &mut d {
-        let key = |m: &str, c: &str, k: &str, y| (m.to_owned(), c.to_owned(), k.to_owned(), y);
-        let mut keys = Vec::new();
-        match x.measure.as_str() {
-            "rent_real" => {
-                let g = format!(
-                    "pr-{}",
-                    pr.get(x.place.as_str()).copied().unwrap_or_default()
-                );
-                keys.extend([
-                    key("rent", &x.cat, &x.place, x.year),
-                    key("cpi", "all", &g, x.year),
-                    key("cpi", "all", &g, b),
-                ]);
-            }
-            "rent_change" => keys.extend([
-                key("rent", &x.cat, &x.place, x.year),
-                key("rent", &x.cat, &x.place, x.year - 1),
-            ]),
-            "rent_relative" => keys.extend([
-                key("cpi", "rent", &x.place, x.year),
-                key("cpi", "all", &x.place, x.year),
-            ]),
-            "rent_inflation" => keys.extend([
-                key("cpi", "rent", &x.place, x.year),
-                key("cpi", "rent", &x.place, x.year - 1),
-            ]),
-            "starts_per_1000" => keys.extend([
-                key("starts", "total", &x.place, x.year),
-                key("population", "", &x.place, x.year),
-            ]),
-            "apartment_share" => keys.extend([
-                key("starts", "apartment", &x.place, x.year),
-                key("starts", "total", &x.place, x.year),
-            ]),
-            _ => unreachable!("unknown calculation"),
-        }
-        let rows: Vec<_> = keys.iter().map(|k| inputs[k]).collect();
-        let vintages: std::collections::BTreeSet<_> = rows
-            .iter()
-            .filter(|a| !a.vintage.is_empty())
-            .map(|a| a.vintage.as_str())
-            .collect();
-        x.vintage = vintages.iter().copied().collect::<Vec<_>>().join(" / ");
-        let flags: std::collections::BTreeSet<_> = rows
-            .iter()
-            .filter(|a| !a.status.is_empty())
-            .map(|a| a.status.as_str())
-            .collect();
-        x.status = std::iter::once("derived")
-            .chain(flags)
-            .collect::<Vec<_>>()
-            .join("; ");
-        let comparability = if vintages.len() > 1 {
-            "Inputs use different geography vintages; boundary changes may affect comparison."
-        } else if rows.iter().any(|a| a.vintage.is_empty()) {
-            "Geography vintage is unavailable for at least one input; comparability is not established."
-        } else {
-            "Inputs share a geography vintage; survey composition can still change."
-        };
-        x.lineage = Some(Lineage {
-            transform: x.measure.clone(),
-            comparability: format!("{comparability} Input intervals are not propagated."),
-            inputs: rows
-                .into_iter()
-                .map(|a| Input {
-                    measure: a.measure.clone(),
-                    cat: a.cat.clone(),
-                    place: a.place.clone(),
-                    year: a.year,
-                    source: a.source.clone(),
-                    vintage: a.vintage.clone(),
-                    status: a.status.clone(),
-                })
-                .collect(),
-        });
+        let rows = input_keys(x, &pr, b).iter().map(|k| inputs[k]).collect();
+        trace(x, rows);
     }
     d
 }

@@ -82,6 +82,61 @@ fn processed_hashes(dir: &Path) -> Result<BTreeMap<String, String>, E> {
     Ok(h)
 }
 
+/// Measure specifications with the years and place levels that have data.
+fn measure_meta(d: &Dataset) -> Result<Vec<Value>, E> {
+    let places_by_id: BTreeMap<_, _> = d.places.iter().map(|x| (x.id.as_str(), x)).collect();
+    let mut measures = Vec::new();
+    for m in &d.measures {
+        let rows: Vec<_> = d
+            .observations
+            .iter()
+            .filter(|x| x.measure == m.id)
+            .collect();
+        let years: BTreeSet<_> = rows.iter().map(|x| x.year).collect();
+        let levels: BTreeSet<_> = rows
+            .iter()
+            .map(|x| places_by_id[x.place.as_str()].level.as_str())
+            .collect();
+        let mut m = serde_json::to_value(m)?;
+        m["years"] = json!(years);
+        m["levels"] = json!(levels);
+        measures.push(m);
+    }
+    Ok(measures)
+}
+
+/// observations.csv holds every cell; lineage.csv the calculation record of each derived cell.
+fn write_csvs(out: &Path, o: &[Obs]) -> Result<(), E> {
+    let mut csv = csv::Writer::from_path(out.join("observations.csv"))?;
+    for x in o {
+        csv.serialize(x)?;
+    }
+    csv.flush()?;
+    let mut lineage = csv::Writer::from_path(out.join("lineage.csv"))?;
+    lineage.write_record(["measure", "cat", "place", "year", "lineage"])?;
+    for x in o.iter().filter(|x| x.lineage.is_some()) {
+        lineage.write_record([
+            &x.measure,
+            &x.cat,
+            &x.place,
+            &x.year.to_string(),
+            &serde_json::to_string(&x.lineage)?,
+        ])?;
+    }
+    lineage.flush()?;
+    Ok(())
+}
+
+/// Inputs that produced the export: processed files, measure and province metadata, this code.
+fn manifest(r: &Path, dir: &Path) -> Result<Value, E> {
+    let digest = |p: &str| -> Result<String, E> {
+        Ok(format!("{:x}", Sha256::digest(fs::read(r.join(p))?)))
+    };
+    Ok(json!({"processed":processed_hashes(dir)?,
+        "measures":digest("data/measures.json")?,
+        "provinces":digest("site/provinces.json")?,"code":code_hash()}))
+}
+
 pub fn build(r: &Path) -> Result<(), E> {
     let dir = generation::resolve(&r.join("data/processed"))?;
     let meta = read(r.join("data/measures.json"))?;
@@ -95,20 +150,7 @@ pub fn build(r: &Path) -> Result<(), E> {
     let facts = compute::enrich(&d.places, &mut o);
     let d = Dataset::new(d.places, o, &meta, &src, true)?;
     let (p, o) = (&d.places, &d.observations);
-    let places_by_id: BTreeMap<_, _> = p.iter().map(|x| (x.id.as_str(), x)).collect();
-    let mut measures = Vec::new();
-    for m in &d.measures {
-        let rows: Vec<_> = o.iter().filter(|x| x.measure == m.id).collect();
-        let years: BTreeSet<_> = rows.iter().map(|x| x.year).collect();
-        let levels: BTreeSet<_> = rows
-            .iter()
-            .map(|x| places_by_id[x.place.as_str()].level.as_str())
-            .collect();
-        let mut m = serde_json::to_value(m)?;
-        m["years"] = json!(years);
-        m["levels"] = json!(levels);
-        measures.push(m);
-    }
+    let measures = measure_meta(&d)?;
     let local = |k: &str| k.starts_with("csd-") || k.starts_with("cd-");
     let places = |f: &dyn Fn(&str) -> bool| -> Value {
         p.iter()
@@ -131,28 +173,8 @@ pub fn build(r: &Path) -> Result<(), E> {
     write(out.join("provinces.json"), &provinces)?;
     crate::copy_tree(&dir.join("geo"), &out.join("geo"))?;
     fs::copy(dir.join("places.csv"), out.join("places.csv"))?;
-    let mut csv = csv::Writer::from_path(out.join("observations.csv"))?;
-    for x in o {
-        csv.serialize(x)?;
-    }
-    csv.flush()?;
-    let mut lineage = csv::Writer::from_path(out.join("lineage.csv"))?;
-    lineage.write_record(["measure", "cat", "place", "year", "lineage"])?;
-    for x in o.iter().filter(|x| x.lineage.is_some()) {
-        lineage.write_record([
-            &x.measure,
-            &x.cat,
-            &x.place,
-            &x.year.to_string(),
-            &serde_json::to_string(&x.lineage)?,
-        ])?;
-    }
-    lineage.flush()?;
-    drop(csv);
-    drop(lineage);
-    let accepted = stage.commit(json!({"processed":processed_hashes(&dir)?,
-        "measures":format!("{:x}",Sha256::digest(fs::read(r.join("data/measures.json"))?)),
-        "provinces":format!("{:x}",Sha256::digest(fs::read(r.join("site/provinces.json"))?)),"code":code_hash()}))?;
+    write_csvs(out, o)?;
+    let accepted = stage.commit(manifest(r, &dir)?)?;
     println!(
         "Built {}: {} observations ({} derived), {} places",
         accepted.display(),

@@ -40,8 +40,27 @@ def rows(t):
     return csv.DictReader(io.TextIOWrapper(z.open(f"{t}.csv"), encoding="utf-8-sig"))
 
 
-def main():
-    processed = ROOT / "data/processed"
+def val(r):
+    """Published VALUE of a raw row, None where unavailable."""
+    return float(r["VALUE"]) if r["VALUE"] else None
+
+
+class Check:
+    """Expected cells compared with the accepted observations o: n compared, bad mismatches."""
+
+    def __init__(self, o):
+        self.o, self.n, self.bad = o, 0, []
+
+    def same(self, key, v):
+        self.n += 1
+        got = self.o.get(key)
+        g = float(got["value"]) if got and got["value"] else None
+        if (g is None) != (v is None) or (g is not None and abs(g - v) > 1e-9):
+            self.bad.append((key, v, g))
+
+
+def accepted(processed):
+    """Directory of the accepted generation, its files checked against the manifest hashes."""
     if (processed / "manifest.json").exists():
         manifest = json.loads((processed / "manifest.json").read_text(encoding="utf-8"))
         generation = manifest["generation"]
@@ -49,37 +68,35 @@ def main():
         processed = processed / "generations" / generation
         for name in ["observations.csv", "places.csv", "sources.json"]:
             assert hashlib.sha256((processed / name).read_bytes()).hexdigest() == manifest["sha256"][name]
-    o = {}
-    with open(processed / "observations.csv", encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            o[(r["measure"], r["cat"], r["place"], int(r["year"]))] = r
-    n, bad = 0, []
+    return processed
 
-    def same(key, v):
-        nonlocal n
-        n += 1
-        got = o.get(key)
-        g = float(got["value"]) if got and got["value"] else None
-        if (g is None) != (v is None) or (g is not None and abs(g - v) > 1e-9):
-            bad.append((key, v, g))
 
+def check_rents(c):
     units = {"Two bedroom units": "2br", "One bedroom units": "1br", "Bachelor units": "0br", "Three bedroom units": "3br"}
     for r in rows("34100133"):
         if r["Type of structure"] == "Row and apartment structures of three units and over" and r["DGUID"]:
             k = place(r["DGUID"])
             if k:
-                same(("rent", units[r["Type of unit"]], k, int(r["REF_DATE"])), float(r["VALUE"]) if r["VALUE"] else None)
+                c.same(("rent", units[r["Type of unit"]], k, int(r["REF_DATE"])), val(r))
+
+
+def check_core_need(c):
     for r in rows("46100085"):
         if (r["Tenure including first-time homebuyer and social and affordable housing status"] == "Renter" and r["DGUID"]
                 and r["Core housing need statistics"] == "Percentage of households in core housing need"):
-            same(("core_need", "all", place(r["DGUID"]), int(r["REF_DATE"])), float(r["VALUE"]) if r["VALUE"] else None)
+            c.same(("core_need", "all", place(r["DGUID"]), int(r["REF_DATE"])), val(r))
+
+
+def check_cpi(c):
     for r in rows("18100005"):
         if r["Products and product groups"] in ("Rent", "All-items") and r["UOM"] == "2002=100" and r["DGUID"]:
             k = place(r["DGUID"])
             if k in ("can",) or (k or "").startswith("pr-"):
-                same(("cpi", "rent" if r["Products and product groups"] == "Rent" else "all", k, int(r["REF_DATE"])),
-                     float(r["VALUE"]) if r["VALUE"] else None)
-    # Census: renter burden recomputed from counts for Canada, provinces and territories.
+                c.same(("cpi", "rent" if r["Products and product groups"] == "Rent" else "all", k, int(r["REF_DATE"])), val(r))
+
+
+def check_burden(c):
+    """Census renter burden recomputed from counts for Canada, provinces and territories."""
     cnt = {}
     for r in rows("98100252"):
         if (r.get("Household total income groups (14)", "").startswith("Total -")
@@ -93,8 +110,11 @@ def main():
     for k in sorted({k for k, _ in cnt}):
         b = cnt[(k, "Spending 30% or more of income on shelter costs")]
         u = cnt[(k, "Spending less than 30% of income on shelter costs")]
-        same(("burden", "", k, 2021), 100 * b / (b + u))
-    # The Daily comparison: 110 published cells.
+        c.same(("burden", "", k, 2021), 100 * b / (b + u))
+
+
+def check_comparison(c, processed):
+    """The Daily comparison: 110 published cells."""
     text = (RAW / "census-comparison-2016-2021.csv").read_bytes().decode("utf-8-sig")
     names = {}
     with open(processed / "places.csv", encoding="utf-8") as f:
@@ -114,14 +134,28 @@ def main():
             g = r[0].split(",")[0].strip().replace("–", "-")
             k = names.get(g)
             if not k:
-                bad.append(("unmatched comparison geography", g, None))
+                c.bad.append(("unmatched comparison geography", g, None))
                 continue
-            same(("burden_history", "", k, 2016), a)
-            same(("burden_history", "", k, 2021), b)
-    print(f"compared {n} cells; {len(bad)} mismatches")
-    for x in bad[:20]:
+            c.same(("burden_history", "", k, 2016), a)
+            c.same(("burden_history", "", k, 2021), b)
+
+
+def main():
+    processed = accepted(ROOT / "data/processed")
+    o = {}
+    with open(processed / "observations.csv", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            o[(r["measure"], r["cat"], r["place"], int(r["year"]))] = r
+    c = Check(o)
+    check_rents(c)
+    check_core_need(c)
+    check_cpi(c)
+    check_burden(c)
+    check_comparison(c, processed)
+    print(f"compared {c.n} cells; {len(c.bad)} mismatches")
+    for x in c.bad[:20]:
         print("  ", x)
-    return 1 if bad else 0
+    return 1 if c.bad else 0
 
 
 if __name__ == "__main__":

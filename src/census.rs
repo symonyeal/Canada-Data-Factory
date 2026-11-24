@@ -12,7 +12,7 @@
 use crate::{
     E,
     place::{Obs, Registry},
-    statcan::{Table, number},
+    statcan::{Row, Table, number},
 };
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -184,6 +184,15 @@ pub fn by_group(t: &mut Table, r: &mut Registry) -> Result<Vec<Obs>, E> {
     Ok(o)
 }
 
+/// Off reserve, all household types, household counts: the universe of 98-10-0252, so the two
+/// tables agree where they overlap.
+fn in_universe(w: &Row) -> bool {
+    w.get("Residence on or off reserve (3)") == "Off reserve"
+        && w.get("Household type including census family structure (9)")
+            .starts_with("Total -")
+        && w.get("Statistics (3C)") == "Number of private households"
+}
+
 /// 98-10-0255: renter burden for divisions and communities, burden of subsidized and
 /// market renters, and the renter and subsidized shares, for every level. Also returns the
 /// provincial renter burden from this table to reconcile with 98-10-0252.
@@ -201,13 +210,7 @@ pub fn communities(t: &mut Table, r: &mut Registry) -> Result<(Vec<Obs>, Vec<Obs
     ];
     let mut c: BTreeMap<String, ([Cell; 4], Key, String)> = BTreeMap::new();
     t.each(|w| {
-        // Off reserve: the universe of 98-10-0252, so the two tables agree where they overlap.
-        if w.get("Residence on or off reserve (3)") != "Off reserve"
-            || !w
-                .get("Household type including census family structure (9)")
-                .starts_with("Total -")
-            || w.get("Statistics (3C)") != "Number of private households"
-        {
+        if !in_universe(w) {
             return Ok(());
         }
         let d = w.get("DGUID");

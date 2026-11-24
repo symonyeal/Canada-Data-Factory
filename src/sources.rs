@@ -8,6 +8,9 @@ use crate::{
 };
 use std::collections::BTreeMap;
 
+/// Place id and geography vintage.
+type Pid = (String, String);
+
 /// Place for a row: DGUID when published, else a source-scoped name.
 fn place(
     r: &mut Registry,
@@ -216,6 +219,67 @@ const SIZES: [(&str, &str); 4] = [
     ("Rural areas", "rural"),
 ];
 
+/// Threshold combinations of table 0086 and their categories.
+const DIMS: [(&str, &str); 7] = [
+    ("Below affordability threshold only", "afford"),
+    ("Below suitability threshold only", "suit"),
+    ("Below adequacy threshold only", "adeq"),
+    (
+        "Below affordability and suitability thresholds",
+        "afford_suit",
+    ),
+    ("Below affordability and adequacy thresholds", "afford_adeq"),
+    ("Below suitability and adequacy thresholds", "suit_adeq"),
+    (
+        "Below affordability, suitability and adequacy thresholds",
+        "all3",
+    ),
+];
+
+/// Measure and category of a row: tenure for table 0085; threshold combination, renters only, for 0086.
+fn chs_measure(id: &str, ten: &str, w: &Row) -> Option<(&'static str, String)> {
+    if id == "46100085" {
+        return Some(("core_need", ten.to_owned()));
+    }
+    if ten != "all" {
+        return None;
+    }
+    let (_, c) = DIMS
+        .into_iter()
+        .find(|d| d.0 == w.get("Core housing need"))?;
+    Some(("core_need_dims", c.to_owned()))
+}
+
+/// Position of a statistic: 0 estimate, 1 lower and 2 upper bound of the 95% interval.
+fn slot(stat: &str) -> Option<u8> {
+    match stat {
+        "Percentage of households in core housing need" | "Percentage of households" => Some(0),
+        "Low 95% confidence interval, percentage of households" => Some(1),
+        "High 95% confidence interval, percentage of households" => Some(2),
+        _ => None,
+    }
+}
+
+/// Population-centre size group of a row without DGUID, by province or nationally
+/// ("Total, rural areas"), with its place.
+fn size_group(g: &str) -> Result<Option<(&'static str, Pid)>, E> {
+    let Some((name, size)) = SIZES
+        .into_iter()
+        .find(|(n, _)| g.starts_with(n) || g.eq_ignore_ascii_case(&format!("Total, {n}")))
+    else {
+        return Ok(None);
+    };
+    let k = if g.starts_with("Total") {
+        "can".to_owned()
+    } else {
+        match crate::place::province_of(g) {
+            Some(pr) => format!("pr-{pr}"),
+            None => return Err(format!("CHS group without province: {g} ({name})").into()),
+        }
+    };
+    Ok(Some((size, (k, "2021".to_owned()))))
+}
+
 /// Canadian Housing Survey: renters in core housing need with 95% intervals (0085) and the
 /// thresholds they fall below (0086). Provinces only; territories are surveyed separately.
 pub fn chs(t: &mut Table, r: &mut Registry) -> Result<Vec<Obs>, E> {
@@ -227,57 +291,27 @@ pub fn chs(t: &mut Table, r: &mut Registry) -> Result<Vec<Obs>, E> {
         ) else {
             return Ok(());
         };
-        let (measure, cat) = if id == "46100085" {
-            ("core_need", ten.to_owned())
-        } else {
-            if ten != "all" {
-                return Ok(());
-            }
-            let c = match w.get("Core housing need") {
-                "Below affordability threshold only" => "afford",
-                "Below suitability threshold only" => "suit",
-                "Below adequacy threshold only" => "adeq",
-                "Below affordability and suitability thresholds" => "afford_suit",
-                "Below affordability and adequacy thresholds" => "afford_adeq",
-                "Below suitability and adequacy thresholds" => "suit_adeq",
-                "Below affordability, suitability and adequacy thresholds" => "all3",
-                _ => return Ok(()),
-            };
-            ("core_need_dims", c.to_owned())
+        let Some((measure, cat)) = chs_measure(&id, ten, w) else {
+            return Ok(());
         };
         let stat = w.get("Core housing need statistics").to_owned() + w.get("Statistics");
-        let slot = match stat.as_str() {
-            "Percentage of households in core housing need" | "Percentage of households" => 0,
-            "Low 95% confidence interval, percentage of households" => 1,
-            "High 95% confidence interval, percentage of households" => 2,
-            _ => return Ok(()),
+        let Some(slot) = slot(&stat) else {
+            return Ok(());
         };
         let g = w.get("GEO");
         let (measure, cat, k) = if w.get("DGUID").is_empty() {
-            // Population-centre size groups, by province or nationally ("Total, rural areas").
             if measure != "core_need" || ten != "all" {
                 return Ok(());
             }
-            let Some((name, size)) = SIZES
-                .iter()
-                .find(|(n, _)| g.starts_with(n) || g.eq_ignore_ascii_case(&format!("Total, {n}")))
-            else {
+            let Some((size, k)) = size_group(g)? else {
                 return Ok(());
             };
-            let k = if g.starts_with("Total") {
-                "can".to_owned()
-            } else {
-                match crate::place::province_of(g) {
-                    Some(pr) => format!("pr-{pr}"),
-                    None => return Err(format!("CHS group without province: {g} ({name})").into()),
-                }
-            };
-            ("core_need_size", size.to_string(), (k, "2021".to_owned()))
+            ("core_need_size", size.to_string(), k)
         } else {
-            match r.dguid(w.get("DGUID"), g, 1) {
-                Some(k) => (measure, cat, k),
-                None => return Ok(()),
-            }
+            let Some(k) = r.dguid(w.get("DGUID"), g, 1) else {
+                return Ok(());
+            };
+            (measure, cat, k)
         };
         let y = w.year()?;
         let x = w.value()?;
@@ -296,7 +330,6 @@ pub fn chs(t: &mut Table, r: &mut Registry) -> Result<Vec<Obs>, E> {
     })?;
     Ok(m.into_values().collect())
 }
-
 #[cfg(test)]
 mod tests {
     #[test]

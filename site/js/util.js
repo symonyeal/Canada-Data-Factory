@@ -42,26 +42,38 @@ export async function openData() {
   load(A, L, provinces);
 }
 
-export function load(A, L, provinces) {
-  if (A.schema !== 3 || L?.schema !== 3) throw new Error(`Unsupported atlas schema: ${A.schema}/${L?.schema}`);
-  for (const part of [A, L]) {
-    if (!Array.isArray(part.places) || !part.series || typeof part.series !== 'object') throw new Error('Invalid atlas structure');
-    for (const cats of Object.values(part.series)) for (const places of Object.values(cats)) for (const rs of Object.values(places)) {
-      let previous = -Infinity;
-      if (!Array.isArray(rs)) throw new Error('Invalid observation series');
-      for (const r of rs) {
-        if (!Array.isArray(r) || r.length !== 8 || !Number.isInteger(r[0]) || r[0] <= previous ||
-            !r.slice(1, 4).every(x => x === null || (typeof x === 'number' && Number.isFinite(x))) ||
-            !r.slice(4, 7).every(x => typeof x === 'string') || !r[5] ||
-            (r[2] === null) !== (r[3] === null) ||
-            (r[2] !== null && (r[1] === null || r[2] > r[1] || r[3] < r[1]))) throw new Error('Invalid observation row');
-        if (r[7] !== null && (!r[7] || typeof r[7].transform !== 'string' || typeof r[7].comparability !== 'string' ||
-            !Array.isArray(r[7].inputs) || !r[7].inputs.length || !r[7].inputs.every(i =>
-              ['measure', 'cat', 'place', 'source', 'vintage', 'status'].every(k => typeof i[k] === 'string') && Number.isInteger(i.year)))) throw new Error('Invalid calculation lineage');
-        previous = r[0];
-      }
+const finiteOrNull = x => x === null || (typeof x === 'number' && Number.isFinite(x));
+const INPUT_TEXT = ['measure', 'cat', 'place', 'source', 'vintage', 'status'];
+
+/** Row after `previous` year: finite or null value with an interval that is both null or brackets the value. */
+function validRow(r, previous) {
+  if (!Array.isArray(r) || r.length !== 8 || !Number.isInteger(r[0]) || r[0] <= previous) return false;
+  const [, v, lo, hi, status, source, vintage] = r;
+  return [v, lo, hi].every(finiteOrNull) && [status, source, vintage].every(x => typeof x === 'string') && !!source &&
+    (lo === null) === (hi === null) && (lo === null || (v !== null && lo <= v && hi >= v));
+}
+function validLineage(l) {
+  return !!l && typeof l.transform === 'string' && typeof l.comparability === 'string' &&
+    Array.isArray(l.inputs) && l.inputs.length > 0 &&
+    l.inputs.every(i => INPUT_TEXT.every(k => typeof i[k] === 'string') && Number.isInteger(i.year));
+}
+function checkPart(part) {
+  if (!Array.isArray(part.places) || !part.series || typeof part.series !== 'object') throw new Error('Invalid atlas structure');
+  for (const cats of Object.values(part.series)) for (const places of Object.values(cats)) for (const rs of Object.values(places)) {
+    if (!Array.isArray(rs)) throw new Error('Invalid observation series');
+    let previous = -Infinity;
+    for (const r of rs) {
+      if (!validRow(r, previous)) throw new Error('Invalid observation row');
+      if (r[7] !== null && !validLineage(r[7])) throw new Error('Invalid calculation lineage');
+      previous = r[0];
     }
   }
+}
+
+export function load(A, L, provinces) {
+  if (A.schema !== 3 || L?.schema !== 3) throw new Error(`Unsupported atlas schema: ${A.schema}/${L?.schema}`);
+  checkPart(A);
+  checkPart(L);
   if (!Array.isArray(A.measures) || !Array.isArray(A.regions) || !Array.isArray(provinces) ||
       !provinces.every(p => Array.isArray(p) && p.length === 4 && p.every(x => typeof x === 'string'))) throw new Error('Invalid atlas metadata');
   D.A = A; D.L = L;
