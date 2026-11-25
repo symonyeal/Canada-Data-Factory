@@ -397,6 +397,11 @@ fn run(cache: &Path, out: &Path) -> Result<(), String> {
         .collect();
     emit(out, "pr.json", &tpr.arcs, &k_pr, &fs)?;
 
+    outlines(cache, out)?;
+    Ok(())
+}
+
+fn outlines(cache: &Path, out: &Path) -> Result<(), String> {
     // Outlines drawn one at a time: economic regions, metropolitan-area parts, population-centre parts.
     for (layer, key, name, keys) in [
         (2, "er", "ERNAME", &["PRUID"][..]),
@@ -405,7 +410,13 @@ fn run(cache: &Path, out: &Path) -> Result<(), String> {
     ] {
         for pr in PT {
             let raw = read(&fetch::pages(
-                &q(layer, &format!("PRUID='{pr}'"), 1000, Some(".0005"), true),
+                &fetch::Query {
+                    layer,
+                    filter: Box::leak(format!("PRUID='{pr}'").into_boxed_str()),
+                    page: 1000,
+                    offset: Some(".0005"),
+                    geometry: true,
+                },
                 &format!("{key}-{pr}"),
                 cache,
             )?)?;

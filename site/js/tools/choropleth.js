@@ -91,13 +91,18 @@ export function mapPanel(container,{unit='p',onunit,onopen,label:fixedLabel}={})
       m.map.on('mouseleave','areas-fill',()=>{m.map.getCanvas().style.cursor='';hideTip();});
       if(onopen)m.map.on('click','areas-fill',e=>{hideTip();onopen(e.features[0].properties.dguid);});
     }
+    focus(model,fc);
+    return list;
+  }
+  // Fit a new boundary scope and overlay the selected area when it is more local.
+  function focus(model,fc) {
+    const place=model.place;
     const key=`${place.id}:${fc.features.length}`;
     if(scope!==key){scope=key;const b=bbox(fc);mapEl._bounds=b;fit(m.map,b,false);removeLayer(m.map,'selected');
       if(place.type!=='PR'&&place.id!==CANADA.id)boundaryOf(place).then(o=>{if(model!==last)return;
         setLayer(m.map,'selected',o,[{id:'selected-line',type:'line',paint:{'line-color':'#1d2939','line-width':2.4,'line-dasharray':[2,1.2]}}]);
         const sb=bbox(o);if(sb){mapEl._bounds=sb;fit(m.map,sb);}}).catch(()=>{});
     }
-    return list;
   }
   return {draw,get unit(){return unit;},get rows(){return [...rows.values()];},destroy:()=>m?.destroy()};
 }

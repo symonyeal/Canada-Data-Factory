@@ -42,6 +42,25 @@ function payrollChange(el,g,app,alive) {
     draw(w);
   },{alive,context:'Payroll job change'});
 }
+// Industry order, labels and bars share the same measure and scale.
+function rankingTable(rows,v,d,unit,detail) {
+  const metric=r=>v==='change'?r.absolute:v==='specialized'?r.lq:r.value;
+  const z=Math.max(1,...rows.map(r=>Math.abs(metric(r))));
+  const table=h('table',{class:`industry-ranking ${v}`}),thead=h('thead',{},h('tr',{},h('th',{scope:'col'},'Industry'),h('th',{scope:'col',class:'num'},v==='change'?`Change ${d.prior}–${d.year}`:v==='specialized'?'Employment LQ':`${d.year} ${unit}`),
+    h('th',{scope:'col',class:'num'},v==='change'?`${d.prior} base`:'Job change'),h('th',{scope:'col',class:'num'},'Change (%)')));
+  const tbody=h('tbody');
+  for(const r of rows){
+    const x=metric(r),width=100*Math.abs(x)/z;
+    const plot=h('span',{class:`rank-track${v==='change'?' diverging':''}`},h('span',{class:`rank-fill${x<0?' negative':''}`,style:{width:`${v==='change'?width/2:width}%`,...(v==='change'?{left:x<0?`${50-width/2}%`:'50%'}:{})}}));
+    const value=v==='change'?signed(x):v==='specialized'?x.toFixed(2):int(x);
+    tbody.append(h('tr',{},h('th',{scope:'row'},h('button',{type:'button',class:'industry-name',onclick:e=>detail.open(r.code,e.currentTarget)},r.name),h('small',{class:'naics'},`NAICS ${r.code}`)),
+      h('td',{class:'num rank-value','data-label':v==='change'?`Change ${d.prior}–${d.year}`:v==='specialized'?'Employment LQ':`${d.year} ${unit}`},h('span',{},value),plot),
+      h('td',{class:'num','data-label':v==='change'?`${d.prior} base`:'Job change'},v==='change'?(r.previous==null?'Not published':int(r.previous)):(r.absolute==null?'Not published':signed(r.absolute))),
+      h('td',{class:'num','data-label':'Change (%)'},r.relative==null?'Not available':`${r.relative>0?'+':''}${pct(100*r.relative)}`)));
+  }
+  table.append(thead,tbody);return table;
+}
+
 const VIEWS=[['largest','Largest'],['change','Job gains and losses'],['specialized','Specialization']];
 export function industries(el,app) {
   const life=lifetime(el),top=h('div',{class:'economy-cards'}),root=h('div',{class:'industry-brief'}),detailHost=h('div');
@@ -79,21 +98,8 @@ export function industries(el,app) {
     if(v==='change')body.append(h('p',{class:'period-note'},`Largest published gains and losses, ${d.prior}–${d.year}. Absolute gains favour larger industries; percentage change is shown alongside.${d.prior===2020?' The baseline is 2020; recovery from the pandemic can affect this comparison.':''}`));
     if(v==='specialized')body.append(h('p',{class:'period-note'},'Employment location quotient (LQ): 1.00 equals Canada’s industry share; 2.00 means twice that share. Concentration does not establish a competitive advantage.'));
     if(!rows.length){body.append(h('p',{class:'notice'},'No published industries support this view and filter.'));return;}
-    const metric=r=>v==='change'?r.absolute:v==='specialized'?r.lq:r.value;
-    const z=Math.max(1,...rows.map(r=>Math.abs(metric(r))));
-    const table=h('table',{class:`industry-ranking ${v}`}),thead=h('thead',{},h('tr',{},h('th',{scope:'col'},'Industry'),h('th',{scope:'col',class:'num'},v==='change'?`Change ${d.prior}–${d.year}`:v==='specialized'?'Employment LQ':`${d.year} ${unit}`),
-      h('th',{scope:'col',class:'num'},v==='change'?`${d.prior} base`:'Job change'),h('th',{scope:'col',class:'num'},'Change (%)')));
-    const tbody=h('tbody');
-    for(const r of rows){
-      const x=metric(r),width=100*Math.abs(x)/z;
-      const plot=h('span',{class:`rank-track${v==='change'?' diverging':''}`},h('span',{class:`rank-fill${x<0?' negative':''}`,style:{width:`${v==='change'?width/2:width}%`,...(v==='change'?{left:x<0?`${50-width/2}%`:'50%'}:{})}}));
-      const value=v==='change'?signed(x):v==='specialized'?x.toFixed(2):int(x);
-      tbody.append(h('tr',{},h('th',{scope:'row'},h('button',{type:'button',class:'industry-name',onclick:e=>detail.open(r.code,e.currentTarget)},r.name),h('small',{class:'naics'},`NAICS ${r.code}`)),
-        h('td',{class:'num rank-value','data-label':v==='change'?`Change ${d.prior}–${d.year}`:v==='specialized'?'Employment LQ':`${d.year} ${unit}`},h('span',{},value),plot),
-        h('td',{class:'num','data-label':v==='change'?`${d.prior} base`:'Job change'},v==='change'?(r.previous==null?'Not published':int(r.previous)):(r.absolute==null?'Not published':signed(r.absolute))),
-        h('td',{class:'num','data-label':'Change (%)'},r.relative==null?'Not available':`${r.relative>0?'+':''}${pct(100*r.relative)}`)));
-    }
-    table.append(thead,tbody);body.append(h('div',{class:'table-wrap'},table),h('p',{class:'period-note'},`${d.suppressed} of ${d.count} industries are suppressed or not published. Rankings cover published values only. ${d.estimate?'Employee estimates use class midpoints and 500 for the open 500+ class; they have no finite upper bound when that class is present.':''}`));
+    const table=rankingTable(rows,v,d,unit,detail);
+    body.append(h('div',{class:'table-wrap'},table),h('p',{class:'period-note'},`${d.suppressed} of ${d.count} industries are suppressed or not published. Rankings cover published values only. ${d.estimate?'Employee estimates use class midpoints and 500 for the open 500+ class; they have no finite upper bound when that class is present.':''}`));
   }
   return {update(c){detail.update(c);if(['geo','refresh','bench','py'].some(k=>c.has(k)))cards();if(['geo','refresh','iv','is','view'].some(k=>c.has(k)))render();},destroy:detail.destroy};
 }

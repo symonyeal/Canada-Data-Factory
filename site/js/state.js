@@ -36,13 +36,8 @@ export function benchmarkFor(g,v) {
 }
 const validBench=(g,v)=>['CA','PT'].includes(v)?v:benchmarkFor(g,v).id===CANADA.id?'CA':v;
 
-// Earlier sections and their view keys (cp, pv, hv; li, fg) route to the consolidated view that holds them.
-export function parse(search,hash='') {
-  const q=new URLSearchParams(search),id=q.get('geo')??CANADA.id;
-  const geo=validGeographyId(id)&&geographyType(id)?{id,type:geographyType(id)}:{id:CANADA.id,type:'PR'};
-  const t={};
-  for(const [k,spec] of Object.entries(KEYS)){const v=q.get(k);t[k]=v!=null&&spec.ok(v)?v:spec.fallback;}
-  t.bench=validBench(geo,t.bench);
+// Resolve older sections and view keys into the consolidated URL state.
+function legacy(q,hash,t) {
   const old=hash.replace('#',''),view=[q.get('cp'),q.get('pv'),q.get('hv'),old==='workforce'?'workforce':null].find(v=>DETAIL.includes(v));
   const aliases={profile:view?'detail':'overview',people:'detail',housing:'detail',workforce:'detail',
     largest:'industries',growing:'industries',insights:'industries',market:'overview',explorer:'overview',logistics:'overview',talent:'overview'};
@@ -52,6 +47,17 @@ export function parse(search,hash='') {
   if(old==='largest')t.iv='largest';
   if(['largest','growing'].includes(old)){const v=q.get(old==='largest'?'li':'fg');if(KEYS.is.ok(v))t.is=v;}
   if(['market','explorer'].includes(old))t.map=old;
+  return section;
+}
+
+// Earlier sections and their view keys (cp, pv, hv; li, fg) route to the consolidated view that holds them.
+export function parse(search,hash='') {
+  const q=new URLSearchParams(search),id=q.get('geo')??CANADA.id;
+  const geo=validGeographyId(id)&&geographyType(id)?{id,type:geographyType(id)}:{id:CANADA.id,type:'PR'};
+  const t={};
+  for(const [k,spec] of Object.entries(KEYS)){const v=q.get(k);t[k]=v!=null&&spec.ok(v)?v:spec.fallback;}
+  t.bench=validBench(geo,t.bench);
+  const section=legacy(q,hash,t);
   return {geo,t,section};
 }
 export function serialize(state) {

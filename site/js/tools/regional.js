@@ -161,7 +161,7 @@ export function compare(el,app) {
   const life=lifetime(el);
   async function render() {
     const a=life.next(),g=await app.resolved();if(!a())return;
-    const national=g.id===CANADA.id||g.type==='PR',local=['CSD','CD'].includes(g.type);
+    const local=['CSD','CD'].includes(g.type);
     const modes=MODES.filter(([k])=>k!=='near'||local),mode=modes.some(([k])=>k===app.state.t.pm)?app.state.t.pm:'similar';
     const controls=h('div',{class:'compare-controls'}),out=h('div',{'aria-live':'polite'});
     el.replaceChildren(controls,note(),out);
@@ -172,23 +172,8 @@ export function compare(el,app) {
     loading(out,'Comparing published Census profiles…');
     let rows,why;
     try {
-      if(g.id===CANADA.id){const C=await cohort(g,app.placeList,{signal:a.signal});rows=C.areas.map((x,i)=>({...x,p:C.P[i]}));why='All provinces and territories, territories first.';}
-      else if(mode==='similar'){
-        const C=await cohort(g,app.placeList,{signal:a.signal}),i=C.areas.findIndex(x=>x.id===g.id);
-        rows=[i,...similar(C.P,i,5).map(s=>s.j)].map(j=>({...C.areas[j],p:C.P[j]}));
-        why=`The five ${C.label} closest to ${g.name} on ${SIMILAR.map(id=>measure(id).label.toLowerCase()).join(', ')}, each standardised among the ${C.areas.length} areas.`;
-      } else if(mode==='near'){
-        const pr=provinceOf(g),N=await neighbours(g);
-        const names=new Map((await app.placeList(g.type,{signal:a.signal})).map(x=>[x.id,x])),P=await censusMany(g.type,[g.id,...N],MEASURE_IDS,{signal:a.signal});
-        rows=[g.id,...N].map(id=>({...(names.get(id)??{id,name:id}),p:P.get(id)?.rows.length?P.get(id):null}));
-        why=N.length?`${g.name} and the ${N.length} ${g.type==='CSD'?'municipalities':'census divisions'} sharing a border with it in ${provinceName(pr)}.`:`${g.name} shares no border with another area of its type in ${provinceName(pr)}.`;
-      } else {
-        const ids=peerIds(app.state.t.peers,g),list=national?PT.map(([c])=>provinceGeo(c)):await app.placeList(g.type,{signal:a.signal});if(!a())return;
-        picker(controls,g,ids,list);
-        const geos=[g,...ids.map(id=>list.find(x=>x.id===id)).filter(Boolean)],P=await Promise.allSettled(geos.map(x=>census(x,{signal:a.signal})));
-        rows=geos.map((x,i)=>({...x,p:P[i].status==='fulfilled'?P[i].value:null}));
-        why=ids.length?'Peers you added; links keep them.':'Add up to three peers of the same geography type.';
-      }
+      const selected=await peers(g,mode,a,controls);if(!selected)return;
+      ({rows,why}=selected);
     } catch(e) {if(a())failure(out,e,render,'Comparison unavailable');return;}
     if(!a())return;
     const bench=g.id===CANADA.id?null:app.bench,b=bench?await census(bench,{signal:a.signal}).catch(()=>null):null;if(!a())return;
@@ -202,6 +187,28 @@ export function compare(el,app) {
     // Canada's comparison lists the provinces and territories; Canada joins the annual view as their benchmark.
     trendPanel(over,app,{g,alive:a,rows:async()=>[...all.map(r=>({id:r.id,type:r.type??g.type,name:r.name,bench:!!r.bench})),...(g.id===CANADA.id?[{...CANADA,bench:true}]:[])]});
     if(rows.some(r=>!r.p))out.prepend(h('p',{class:'notice'},'Some regions could not be retrieved. Their values are unavailable, not zero.'));
+  }
+  // Resolve the requested peer set and its profiles before drawing the comparison.
+  async function peers(g,mode,a,controls) {
+    const national=g.id===CANADA.id||g.type==='PR';let rows,why;
+    if(g.id===CANADA.id){const C=await cohort(g,app.placeList,{signal:a.signal});rows=C.areas.map((x,i)=>({...x,p:C.P[i]}));why='All provinces and territories, territories first.';}
+    else if(mode==='similar'){
+      const C=await cohort(g,app.placeList,{signal:a.signal}),i=C.areas.findIndex(x=>x.id===g.id);
+      rows=[i,...similar(C.P,i,5).map(s=>s.j)].map(j=>({...C.areas[j],p:C.P[j]}));
+      why=`The five ${C.label} closest to ${g.name} on ${SIMILAR.map(id=>measure(id).label.toLowerCase()).join(', ')}, each standardised among the ${C.areas.length} areas.`;
+    } else if(mode==='near'){
+      const pr=provinceOf(g),N=await neighbours(g);
+      const names=new Map((await app.placeList(g.type,{signal:a.signal})).map(x=>[x.id,x])),P=await censusMany(g.type,[g.id,...N],MEASURE_IDS,{signal:a.signal});
+      rows=[g.id,...N].map(id=>({...(names.get(id)??{id,name:id}),p:P.get(id)?.rows.length?P.get(id):null}));
+      why=N.length?`${g.name} and the ${N.length} ${g.type==='CSD'?'municipalities':'census divisions'} sharing a border with it in ${provinceName(pr)}.`:`${g.name} shares no border with another area of its type in ${provinceName(pr)}.`;
+    } else {
+      const ids=peerIds(app.state.t.peers,g),list=national?PT.map(([c])=>provinceGeo(c)):await app.placeList(g.type,{signal:a.signal});if(!a())return;
+      picker(controls,g,ids,list);
+      const geos=[g,...ids.map(id=>list.find(x=>x.id===id)).filter(Boolean)],P=await Promise.allSettled(geos.map(x=>census(x,{signal:a.signal})));
+      rows=geos.map((x,i)=>({...x,p:P[i].status==='fulfilled'?P[i].value:null}));
+      why=ids.length?'Peers you added; links keep them.':'Add up to three peers of the same geography type.';
+    }
+    return {rows,why};
   }
   // Manual peers: search the same-level list; chips remove a peer.
   function picker(controls,g,ids,list) {

@@ -71,11 +71,7 @@ export function trendPanel(el,app,{g,rows,cohort,alive,title='Over time'}) {
         chartCard({title:`${m.label}, ${rangeText(w)}`,subtitle:said,meta:{source:sources.map(x=>x.source).join('; '),
           url:sources[0].url,sources:K.flatMap(k=>k.s.sources??[]),transformation:sources[0].transformation,
           geo:K.map(k=>k.r.name).join('; '),period:`${rangeText([Y[0],Y.at(-1)])}, every year published for all areas shown`,universe:m.survey,
-          notes:[index?`Chart: index, ${a} = 100, so areas of different size share one axis; the table gives the published values.`:'',
-            index&&K.some(k=>k.x0<=0)?`Cannot index a zero or negative base: ${K.filter(k=>k.x0<=0).map(k=>k.r.name).join(', ')}. Published values remain in the table.`:'',
-            missing.length?`Not published annually for ${missing.map(r=>r.name).join(', ')}.`:'',
-            m.fit?'':relative(m)?'Change: per cent over the range and compound annual rate.':'Change: difference over the range.',
-            m.unit.startsWith('$')&&!/constant prices/.test(m.survey)?'Current dollars, not adjusted for inflation.':'',m.note??''].filter(Boolean).join(' ')||null,table:full}},
+          notes:trendNotes(m,index,K,missing,a),table:full}},
           h('div',{class:'body'},lines({x:X.map(String),series,fmt:fy,height:260})),legend([...(lead?[[lead.r.name,PRIMARY]]:[]),...bench.map(k=>[k.r.name,COMPARE]),...(others.length?[[`${others.length} other area${others.length>1?'s':''} (grey; names in the table)`,OTHER]]:[])])),
         h('div',{class:'comparison-table'},dataTable(summary)),
         missing.length?h('p',{class:'notice'},`${m.label} is not published annually for ${missing.map(r=>r.name).join(', ')}.`):null,
@@ -88,6 +84,15 @@ export function trendPanel(el,app,{g,rows,cohort,alive,title='Over time'}) {
       C=c;E=e;draw();
     } catch(e){if(current())view.append(h('p',{class:'notice'},`Ranks unavailable: ${e.message}`));}
   })();
+}
+
+// Explain indexing, missing coverage, units and price comparability with the published values.
+function trendNotes(m,index,K,missing,a) {
+  return [index?`Chart: index, ${a} = 100, so areas of different size share one axis; the table gives the published values.`:'',
+            index&&K.some(k=>k.x0<=0)?`Cannot index a zero or negative base: ${K.filter(k=>k.x0<=0).map(k=>k.r.name).join(', ')}. Published values remain in the table.`:'',
+            missing.length?`Not published annually for ${missing.map(r=>r.name).join(', ')}.`:'',
+            m.fit?'':relative(m)?'Change: per cent over the range and compound annual rate.':'Change: difference over the range.',
+            m.unit.startsWith('$')&&!/constant prices/.test(m.survey)?'Current dollars, not adjusted for inflation.':'',m.note??''].filter(Boolean).join(' ')||null;
 }
 
 // The cohort's changes over the range, highest first, in a closed details element.
