@@ -37,32 +37,34 @@ function validateDimensions(s) {
     ['REF_AREA','GENDER','CHARACTERISTIC','STATISTIC'].some(id=>!dim.some(x=>x.id===id))||!obs.some(x=>x.id==='TIME_PERIOD'))
     throw malformed('missing or repeated dimension identifiers.');
 }
-function seriesRows(key,series,s,seen,out) {
-  const dim=s.dimensions.series,obs=s.dimensions.observation;
-  const v=coordinates(key,dim);
-  if(!record(series)||!record(series.observations??{}))throw malformed('invalid series.');
-  const attr=attributes(s.attributes?.series,series.attributes);
-  for(const [k,o] of Object.entries(series.observations??{})) {
-    const od=coordinates(k,obs);
-    if(!Array.isArray(o)||!o.length)throw malformed('invalid observation.');
-    const identity=JSON.stringify([...dim.map(x=>v[x.id].id),...obs.map(x=>od[x.id].id)]);
-    if(seen.has(identity))throw malformed('duplicate observation.');seen.add(identity);
-    const oa=attributes(s.attributes?.observation,o.slice(1));
-    out.push({area:v.REF_AREA,gender:v.GENDER,characteristic:v.CHARACTERISTIC,statistic:v.STATISTIC,
-      value:numeric(o[0]),time:od.TIME_PERIOD?.id,topic:attr.TOPIC?.name,notes:attr.NOTE?.name,
-      province:attr.PROV_TERR?.id,status:oa.OBS_STATUS?.name??oa.CONF_STATUS?.name??'',attributes:attr});
+// One row per observation of every series of every dataset, in message order; an observation seen twice is malformed.
+function observationRows(dataSets,s) {
+  const dim=s.dimensions.series,obs=s.dimensions.observation,seen=new Set(),out=[];
+  for(const dataset of dataSets) {
+    if(!record(dataset)||!record(dataset.series??{}))throw malformed('invalid dataset.');
+    for(const [key,series] of Object.entries(dataset.series??{})) {
+      const v=coordinates(key,dim);
+      if(!record(series)||!record(series.observations??{}))throw malformed('invalid series.');
+      const attr=attributes(s.attributes?.series,series.attributes);
+      for(const [k,o] of Object.entries(series.observations??{})) {
+        const od=coordinates(k,obs);
+        if(!Array.isArray(o)||!o.length)throw malformed('invalid observation.');
+        const identity=JSON.stringify([...dim.map(x=>v[x.id].id),...obs.map(x=>od[x.id].id)]);
+        if(seen.has(identity))throw malformed('duplicate observation.');seen.add(identity);
+        const oa=attributes(s.attributes?.observation,o.slice(1));
+        out.push({area:v.REF_AREA,gender:v.GENDER,characteristic:v.CHARACTERISTIC,statistic:v.STATISTIC,
+          value:numeric(o[0]),time:od.TIME_PERIOD?.id,topic:attr.TOPIC?.name,notes:attr.NOTE?.name,
+          province:attr.PROV_TERR?.id,status:oa.OBS_STATUS?.name??oa.CONF_STATUS?.name??'',attributes:attr});
+      }
+    }
   }
+  return out;
 }
 export function decodeSDMX(message) {
   const d=message?.data??message,s=d?.structure;
   if(!s?.dimensions||!Array.isArray(d.dataSets)||!d.dataSets.length) throw malformed('missing structure or datasets.');
-  validateDimensions(s);const out=[],seen=new Set();
-  for(const dataset of d.dataSets) {
-    if(!record(dataset)||!record(dataset.series??{}))throw malformed('invalid dataset.');
-    for(const [key,series] of Object.entries(dataset.series??{})) {
-      seriesRows(key,series,s,seen,out);
-    }
-  }
+  validateDimensions(s);
+  const out=observationRows(d.dataSets,s);
   if(!out.length) throw new SourceError('empty','No observations published for this selection.');
   return out;
 }
