@@ -124,6 +124,7 @@ def run(layout, n):
         r = q(v)
         times.append(time.perf_counter() - t)
         results[v] = r
+    peak = peak_bytes() or 0  # before the CSR reference below is built
     if layout != "csr":
         ref = csr(notice, product, lot, nv)
         for v, r in results.items():
@@ -134,7 +135,7 @@ def run(layout, n):
     return {"layout": layout, "n": n, "memberships": 3 * n, "build_s": round(build, 3), "disk_bytes": disk,
             "bytes_per_assertion": round(disk / n, 1), "p50_ms": round(float(np.percentile(t, 50)), 3),
             "p95_ms": round(float(np.percentile(t, 95)), 3), "hub_ms": round(times[-1] * 1000, 2),
-            "hub_edges": int(len(results[hub])), "peak_ws_mb": round((peak_bytes() or 0) / 2**20, 1),
+            "hub_edges": int(len(results[hub])), "peak_ws_mb": round(peak / 2**20, 1),
             "agrees_with_csr": True}
 
 

@@ -54,7 +54,7 @@ def scenario(m, routes, f):
     """Reduce each selected directed route (o, d) by fraction f; no rerouting or behavioural response.
 
     Returns the hypothetical matrix. Every route is counted once and both ends are recomputed, so national net
-    migration stays zero while gross flows fall by f times the selected total.
+    migration stays zero up to float rounding (about 1e-11) while gross flows fall by f times the selected total.
     """
     if not 0 <= f <= 1:
         raise ValueError("fraction must be in [0, 1]")

@@ -106,7 +106,9 @@ def test_replay_is_offline_and_detects_tampering(make_session, fake):
     s = make_session()
     s.pin("p", s.fetch(FX(["FXUSDCAD"], "2024-01-03", "2024-01-04")))
     off = make_session("offline")
+    n = fake.count()
     assert off.replay("p").rows() == [("FXUSDCAD", "2024-01-03", "1.3356", None), ("FXUSDCAD", "2024-01-04", "1.3354", None)]
+    assert fake.count() == n
     path = off.store.root / off.store.q("select path from partition")[0][0]
     path.write_bytes(path.read_bytes()[:-8] + b"tampered")
     with pytest.raises(IntegrityError):
