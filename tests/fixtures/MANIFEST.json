@@ -1,0 +1,82 @@
+{
+ "valet_fx_2024-01-03_04.json": {
+  "url": "https://www.bankofcanada.ca/valet/observations/FXUSDCAD,FXEURCAD/json?start_date=2024-01-03&end_date=2024-01-04",
+  "sha256": "c18a83f8f38acada5f4996aa54d2005f69b418fb4d2f69ddae45a8d9b8de88bf",
+  "bytes": 1390
+ },
+ "valet_series_FXUSDCAD.json": {
+  "url": "https://www.bankofcanada.ca/valet/series/FXUSDCAD/json",
+  "sha256": "b1054e147a65e63c81f89d430ced1cdafd2387fd60d9cb1860622bf83efa9d77",
+  "bytes": 376
+ },
+ "recall_81816.html": {
+  "url": "https://recalls-rappels.canada.ca/en/alert-recall/auro-canagliflozin-affected-lots-are-labelled-incorrect-din-found-blister-card",
+  "sha256": "a61c179f3b2dd06ca1db98a6da7a9b371d7f08567645a158187c5ca5ee979af2",
+  "bytes": 31939
+ },
+ "ckan_federal_search_recalls.json": {
+  "url": "https://open.canada.ca/data/api/3/action/package_search?q=recalls&rows=2",
+  "sha256": "2e3b2719c187afcfd253299afe7f0e2fffb18ecceb1a6d24d825bd8f5659d0af",
+  "bytes": 21662
+ },
+ "parl_bills.json": {
+  "url": "https://api.openparliament.ca/bills/?format=json&limit=2",
+  "sha256": "60cd57f33b13554a658f5260cad2befde567cd18993be1bdce8c2892cce8b921",
+  "bytes": 631
+ },
+ "cnf_food_sample.json": {
+  "url": "https://food-nutrition.canada.ca/api/canadian-nutrient-file/food/?lang=en&type=json&id=2314",
+  "sha256": "7332c1b5ac9af4e792c6f8b6caf391119bf96d567003fe367d289a05e5a6057c",
+  "bytes": 92
+ },
+ "wds_vector1_latest3.json": {
+  "url": "POST getDataFromVectorsAndLatestNPeriods vectorId=1 latestN=3",
+  "sha256": "d3b388e1d372b03eadced2b64dc6de06ad92b6f79d15e0b0e77582bae2a9e51a",
+  "bytes": 853
+ },
+ "wds_cube_17100009_meta.json": {
+  "url": "POST getCubeMetadata productId=17100009",
+  "sha256": "6636c9006feb20ff0fc5aad107ca70f8c1f4a32b83f36fa48b7aa91f43b1b0ef",
+  "bytes": 8896
+ },
+ "dpd_drugproduct_02510375.json": {
+  "url": "https://health-products.canada.ca/api/drug/drugproduct/?lang=en&type=json&din=02510375",
+  "sha256": "7080585b6ea4fcc9ff3a01c27fc350447b2d57ad32675964f01e2bc234a9c822",
+  "bytes": 244
+ },
+ "dpd_activeingredient_99960.json": {
+  "url": "https://health-products.canada.ca/api/drug/activeingredient/?lang=en&type=json&id=99960",
+  "sha256": "983a67bba35ed99d0442acaf59a29787af2f64b6230497f2ed5ad6287780d318",
+  "bytes": 128
+ },
+ "dpd_status_99960.json": {
+  "url": "https://health-products.canada.ca/api/drug/status/?lang=en&type=json&id=99960",
+  "sha256": "2ff8a276562e5bf8f5b3dad51b5427e4c74fa634deedbab458f17f77da886d15",
+  "bytes": 167
+ },
+ "dpd_route_99960.json": {
+  "url": "https://health-products.canada.ca/api/drug/route/?lang=en&type=json&id=99960",
+  "sha256": "b8752bc725f5d4443e5deb33de09f9ca61476e6d6df3db6a51ffb74049c97a68",
+  "bytes": 93
+ },
+ "dpd_schedule_99960.json": {
+  "url": "https://health-products.canada.ca/api/drug/schedule/?lang=en&type=json&id=99960",
+  "sha256": "f88c09769e7007813f9ffbb7a06ee356fa43722f541caceccafbcd530bcfa195",
+  "bytes": 52
+ },
+ "dpd_therapeuticclass_99960.json": {
+  "url": "https://health-products.canada.ca/api/drug/therapeuticclass/?lang=en&type=json&id=99960",
+  "sha256": "752c277a52cf9db9436f3b689b09784a62517b529af43e65bfffab01032c37dc",
+  "bytes": 72
+ },
+ "dpd_form_99960.json": {
+  "url": "https://health-products.canada.ca/api/drug/form/?lang=en&type=json&id=99960",
+  "sha256": "57898587160c8a0e7393549d474a50d22085fd6bcde39fa490334470f97db395",
+  "bytes": 87
+ },
+ "weather_climate_daily_sample.json": {
+  "url": "https://api.weather.gc.ca/collections/climate-daily/items?f=json&limit=2",
+  "sha256": "8aee3b9311a94d1b16331c44e8e623c4ce03f2105f8375e8e0e23873b7bb77fc",
+  "bytes": 2828
+ }
+}

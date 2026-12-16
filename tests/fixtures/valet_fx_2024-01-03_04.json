@@ -1,0 +1,53 @@
+{
+    "terms": {
+        "url": "https://www.bankofcanada.ca/terms/"
+    },
+    "seriesDetail": {
+        "FXEURCAD": {
+            "label": "EUR/CAD",
+            "description": "Daily average exchange rate of the euro in Canadian dollars.",
+            "dimension": {
+                "key": "d",
+                "name": "Date"
+            },
+            "dateFormat": "daily",
+            "metadata": {
+                "unit": "Canadian dollars per euro",
+                "frequency": "Business daily"
+            }
+        },
+        "FXUSDCAD": {
+            "label": "USD/CAD",
+            "description": "Daily average exchange rate of the US dollar in Canadian dollars.",
+            "dimension": {
+                "key": "d",
+                "name": "Date"
+            },
+            "dateFormat": "daily",
+            "metadata": {
+                "unit": "Canadian dollars per US dollar",
+                "frequency": "Business daily"
+            }
+        }
+    },
+    "observations": [
+        {
+            "d": "2024-01-03",
+            "FXEURCAD": {
+                "v": "1.4577"
+            },
+            "FXUSDCAD": {
+                "v": "1.3356"
+            }
+        },
+        {
+            "d": "2024-01-04",
+            "FXEURCAD": {
+                "v": "1.4623"
+            },
+            "FXUSDCAD": {
+                "v": "1.3354"
+            }
+        }
+    ]
+}

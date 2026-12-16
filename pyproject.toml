@@ -1,0 +1,20 @@
+[project]
+name = "canada-data"
+version = "0.2.0"
+description = "Free Canadian public data from a script, a terminal or SQL, with local evidence and replay"
+requires-python = ">=3.12"
+dependencies = ["httpx>=0.27", "truststore>=0.9", "pyarrow>=15", "numpy>=1.26"]
+
+[project.optional-dependencies]
+sql = ["duckdb>=1.0"]
+test = ["pytest>=8", "playwright>=1.40"]
+
+[project.scripts]
+canada = "canada_data.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["canada_data"]

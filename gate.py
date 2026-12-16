@@ -1,8 +1,14 @@
 from pathlib import Path
 import json
+import subprocess
+import sys
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).parent
+tmp = root / "data" / "pytest-tmp"
+if subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--basetemp", str(tmp), "tests"],
+                  cwd=root).returncode:
+    sys.exit("unit tests failed")
 data = json.loads((root / "flows.js").read_text().split("=", 1)[1].strip(";\n"))
 assert len(data["years"]) == 26 and len(data["names"]) == 13
 for year in range(2000, 2026):
