@@ -41,5 +41,14 @@ details{padding:18px 0;border-bottom:1px solid var(--line)}
 summary{cursor:pointer;font-weight:600}
 footer{padding:18px 0 28px;max-width:105ch}
 .scroll{overflow:auto}
+.lower{grid-template-columns:1.25fr 1fr;border-top:0}
+.plain{background:white}
+#contrib{max-width:480px;margin:10px 0}
+.lab .controls{padding:10px 0}
+.lab label{flex:1;min-width:160px}
+#share{width:100%;margin-top:12px}
+#labExport{margin-top:12px}
+#median{font-size:12px}
+#changes td,#changes th{font-size:12px}
 @media(max-width:950px){section{display:block}aside{border:0;padding:20px 0}#trend{max-width:480px}.controls{gap:10px}#download{margin:0}article{padding:16px}}
 @media(max-width:600px){header>span{display:none}label{width:100%}#network text{font-size:23px}.timeline{gap:8px}#route{font-size:13px}article{padding:12px}#download{width:100%}#network{margin:16px 0}}
