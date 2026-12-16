@@ -89,6 +89,19 @@ def test_role_multiplicity_is_enforced(make_session):
         s.graph.assert_("scope", "k", [("notice", "a"), ("product", "b"), ("lot", "c"), ("lot", "d")], {}, ev)
 
 
+def test_hub_is_reported_and_not_expanded(make_session):
+    s = make_session()
+    ev = {"blob": "x", "url": "u", "locator": "l", "retrieved_at": 0, "method": "m"}
+    for i in range(30):
+        s.graph.assert_("scope", f"k{i}", [("notice", "recall:HUB"), ("product", f"din:{i}")], {}, ev)
+    s.graph.assert_("scope", "x", [("notice", "recall:SMALL"), ("product", "din:0")], {}, ev)
+    blocked = set()
+    out, _ = s.graph.trace("din:0", ["scope"], depth=2, max_degree=10, blocked=blocked)
+    assert blocked == {"recall:HUB"} and len(out) == 2  # din:0's own two assertions, no expansion through the hub
+    out, _ = s.graph.trace("recall:HUB", ["scope"], depth=1, max_degree=10)
+    assert len(out) == 30  # the start entity is always expanded
+
+
 def test_incidence_two_hop_matches_sql(make_session):
     s = make_session()
     rng = random.Random(7)

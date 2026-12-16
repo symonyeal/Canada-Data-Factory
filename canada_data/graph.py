@@ -91,18 +91,28 @@ class Graph:
                 "superseded_by": sup, "participants": [{"role": r, "entity": e} for r, _, e in parts],
                 "evidence": [dict(zip(("blob", "url", "locator", "retrieved_at", "method"), x)) for x in ev]}
 
-    def trace(self, start, via, depth=2, limit=1000, expand=None):
+    def degree(self, entity, types):
+        return self.s.q(f"select count(*) from participant p join assertion a on a.version=p.version where p.entity=? "
+                        f"and a.superseded_by is null and a.type in ({','.join('?' * len(types))})", entity, *types)[0][0]
+
+    def trace(self, start, via, depth=2, limit=1000, expand=None, max_degree=10_000, blocked=None):
         """Whole assertions reachable from start through assertions of types `via`, at most depth hops.
 
-        expand(entity, types) may load missing evidence before an entity is expanded. Returns (assertions,
-        truncated) where truncated is True when limit stopped the walk; a hop is never split.
+        expand(entity, types) may load missing evidence before an entity is expanded. An entity other than start
+        with more than max_degree current assertions is a hub: it is reported in `blocked` and not expanded
+        (bench/README.md: an unblocked hub made the SQLite two-hop query take 15 s at a million assertions).
+        Returns (assertions, truncated) where truncated is True when limit stopped the walk; a hop is never split.
         """
         seen_v, seen_e, frontier, out = set(), {start}, [start], []
+        blocked = set() if blocked is None else blocked
         for _ in range(depth):
             nxt = []
             for e in frontier:
                 if expand:
                     expand(e, via)
+                if e != start and self.degree(e, via) > max_degree:
+                    blocked.add(e)
+                    continue
                 for v in self.touching(e, via):
                     if v in seen_v:
                         continue

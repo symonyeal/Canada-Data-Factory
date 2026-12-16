@@ -165,6 +165,20 @@ def test_recorded_wds_fixture_parses():
     assert len(rows) == 3 and all(r[2].isdigit() for r in rows) and meta["v1"]["productId"] == 17100009
 
 
+def test_user_tables(make_session, fake):
+    import pyarrow as pa
+    s = make_session()
+    with pytest.raises(InvalidRequest):
+        s.import_table("bad name", pa.table({"a": [1]}))
+    s.import_table("prices", pa.table({"item": ["a", "b"], "cad": [1.5, 2.0]}))
+    assert s.tables()[0][:2] == ("prices", 2)
+    con = s.sql()
+    assert con.execute("select sum(cad) from prices").fetchone()[0] == 3.5
+    assert [r[0] for r in con.execute("describe prices").fetchall()] == ["item", "cad"]
+    s.drop_table("prices")
+    assert s.tables() == [] and s.store.gc() > 0
+
+
 def test_uncovered_interval_arithmetic():
     from datetime import date as d
     have = [(d(2024, 1, 3), d(2024, 1, 4)), (d(2024, 1, 4), d(2024, 1, 6)), (d(2024, 1, 9), d(2024, 1, 9))]

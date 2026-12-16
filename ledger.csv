@@ -1,0 +1,296 @@
+family,operation,state,target,test,note
+meta,execute_batch,supported,Session.fetch(*requests),test_batch_merges_compatible_requests_and_projects_each,
+meta,list_modules,supported,canada search / registry.search,test_cli_exit_codes,
+meta,plan_query,supported,Session.explain,test_explain_is_offline_and_shows_one_merged_request,
+alberta,alberta_search_datasets,merged,canada call ckan package_search --portal alberta,,
+alberta,alberta_get_dataset_details,merged,canada call ckan package_show --portal alberta,,
+alberta,alberta_query_dataset,merged,canada call ckan datastore_search --portal alberta,,
+alberta,alberta_list_organizations,supported,canada call ckan organization_list --portal alberta,live_check.py,
+alberta,alberta_list_categories,merged,canada call ckan group_list --portal alberta,,
+alberta,alberta_get_well_licences_today,pending,,,specialised dataset or derivation not mapped
+alberta,alberta_get_well_licences_archive,pending,,,specialised dataset or derivation not mapped
+alberta,alberta_get_pipeline_statistics,pending,,,specialised dataset or derivation not mapped
+alberta,alberta_get_production_volumes,pending,,,specialised dataset or derivation not mapped
+alberta,alberta_get_active_fires,pending,,,specialised dataset or derivation not mapped
+alberta,alberta_get_fire_perimeters,pending,,,specialised dataset or derivation not mapped
+alberta,alberta_get_fire_bans,pending,,,specialised dataset or derivation not mapped
+alberta,alberta_get_fire_control_orders,pending,,,specialised dataset or derivation not mapped
+alberta,alberta_get_hospitals,pending,,,specialised dataset or derivation not mapped
+alberta,alberta_get_ahs_zones,pending,,,specialised dataset or derivation not mapped
+alberta,alberta_get_health_facilities,pending,,,specialised dataset or derivation not mapped
+alberta,alberta_get_road_events,pending,,,specialised dataset or derivation not mapped
+alberta,alberta_get_winter_road_conditions,pending,,,specialised dataset or derivation not mapped
+alberta,alberta_get_traffic_cameras,pending,,,specialised dataset or derivation not mapped
+alberta,alberta_get_air_quality_stations,pending,,,specialised dataset or derivation not mapped
+alberta,alberta_get_water_advisories,pending,,,specialised dataset or derivation not mapped
+alberta,alberta_get_crop_production,pending,,,specialised dataset or derivation not mapped
+alberta,alberta_get_population_estimates,pending,,,specialised dataset or derivation not mapped
+alberta,alberta_get_provincial_parks,pending,,,specialised dataset or derivation not mapped
+bank_of_canada,boc_get_exchange_rates,supported,FX / Series boc.valet,test_cold_request_then_fresh_second_process_sends_nothing; live_check.py,
+bank_of_canada,boc_get_interest_rates,merged,Series boc.valet e.g. V39079,,same adapter as FX
+bank_of_canada,boc_get_commodity_prices,merged,canada call valet observations/group/BCPI_MONTHLY,,
+bank_of_canada,boc_get_inflation_data,merged,canada call valet observations/group/CPI_MONTHLY,,
+bank_of_canada,boc_search_series,merged,canada call valet lists/series,,local filter
+bank_of_canada,boc_get_series_metadata,merged,canada call valet series/<id>,,
+bank_of_canada,boc_get_observations,supported,Series boc.valet,live_check.py,
+bank_of_canada,boc_list_groups,supported,canada call valet lists/groups,live_check.py,
+british_columbia,bc_search_datasets,supported,canada call ckan package_search --portal bc,live_check.py,
+british_columbia,bc_get_dataset_details,merged,canada call ckan package_show --portal bc,,
+british_columbia,bc_query_features,supported,canada call wfs <typeName>,live_check.py,paged by startIndex
+british_columbia,bc_list_organizations,merged,canada call ckan organization_list --portal bc,,
+british_columbia,bc_list_categories,merged,canada call ckan group_list --portal bc,,
+british_columbia,bc_get_active_fires,supported,canada call wfs pub:WHSE_LAND_AND_NATURAL_RESOURCE.PROT_CURRENT_FIRE_PNTS_SP,live_check.py,
+british_columbia,bc_get_fire_perimeters,pending,,,specialised dataset or derivation not mapped
+british_columbia,bc_get_forest_tenure,pending,,,specialised dataset or derivation not mapped
+british_columbia,bc_get_cut_blocks,pending,,,specialised dataset or derivation not mapped
+british_columbia,bc_get_protected_areas,pending,,,specialised dataset or derivation not mapped
+british_columbia,bc_get_water_wells,pending,,,specialised dataset or derivation not mapped
+british_columbia,bc_get_wildfire_weather_stations,pending,,,specialised dataset or derivation not mapped
+british_columbia,bc_get_local_parks,pending,,,specialised dataset or derivation not mapped
+british_columbia,bc_get_mining_tenure,pending,,,specialised dataset or derivation not mapped
+british_columbia,bc_get_fish_habitat,pending,,,specialised dataset or derivation not mapped
+british_columbia,bc_get_emergency_rooms,pending,,,specialised dataset or derivation not mapped
+british_columbia,bc_get_walk_in_clinics,pending,,,specialised dataset or derivation not mapped
+british_columbia,bc_get_highway_profiles,pending,,,specialised dataset or derivation not mapped
+british_columbia,bc_get_road_structures,pending,,,specialised dataset or derivation not mapped
+british_columbia,bc_get_climate_stations,pending,,,specialised dataset or derivation not mapped
+ckan,ckan_search_datasets,supported,canada call ckan package_search --portal federal,live_check.py,
+ckan,ckan_get_dataset_details,merged,canada call ckan package_show --portal federal,,
+ckan,ckan_list_organizations,merged,canada call ckan organization_list --portal federal,,
+ckan,ckan_search_by_tag,merged,canada call ckan package_search fq=tags: --portal federal,,
+ckan,ckan_get_resource,merged,canada call ckan resource_show --portal federal,,
+ckan,ckan_list_groups,merged,canada call ckan group_list --portal federal,,
+ckan,ckan_get_dataset_stats,merged,canada call ckan package_search rows=0 --portal federal,,
+datastore,ds_create_table,replaced,Session.import_table,test_user_tables,"whole immutable Parquet table, no empty schema"
+datastore,ds_insert_data,replaced,Session.import_table,test_user_tables,re-import replaces; no row-level insert
+datastore,ds_query,replaced,Session.sql / canada sql,test_user_tables,DuckDB SQL over read-only views
+datastore,ds_list_tables,replaced,Session.tables,test_user_tables,
+datastore,ds_get_schema,replaced,Session.sql('describe <t>'),test_user_tables,
+datastore,ds_drop_table,replaced,Session.drop_table,test_user_tables,files removed by Store.gc
+drug_database,drug_search,unavailable,,,brandname query timed out on 2026-12-16; DIN lookup works
+drug_database,drug_get_details,supported,Session.load_product / canada call dpd drugproduct,test_trace_recall_to_lots_and_registry; live_check.py,
+drug_database,drug_get_ingredients,supported,canada call dpd activeingredient,live_check.py,
+drug_database,drug_get_routes,merged,canada call dpd route,,fixture recorded
+drug_database,drug_search_companies,pending,,,company resource answers by id only
+drug_database,drug_get_schedule,merged,canada call dpd schedule,,fixture recorded
+drug_database,drug_get_therapeutic_class,merged,canada call dpd therapeuticclass,,fixture recorded
+drug_database,drug_get_status,merged,canada call dpd status,,fixture recorded
+ircc,ircc_get_permanent_residents,pending,,,specialised dataset or derivation not mapped
+ircc,ircc_get_study_permits,pending,,,specialised dataset or derivation not mapped
+ircc,ircc_get_work_permits,pending,,,specialised dataset or derivation not mapped
+ircc,ircc_get_express_entry,pending,,,specialised dataset or derivation not mapped
+ircc,ircc_get_tr_to_pr,pending,,,specialised dataset or derivation not mapped
+ircc,ircc_get_asylum,pending,,,specialised dataset or derivation not mapped
+ircc,ircc_get_ops,pending,,,specialised dataset or derivation not mapped
+ircc,ircc_get_afghan,pending,,,specialised dataset or derivation not mapped
+ircc,ircc_get_adhoc_pr,pending,,,specialised dataset or derivation not mapped
+ircc,ircc_get_citizenship,pending,,,specialised dataset or derivation not mapped
+ircc,ircc_list_datasets,pending,,,specialised dataset or derivation not mapped
+manitoba,manitoba_search_datasets,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_get_dataset_details,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_query_dataset,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_list_organizations,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_list_categories,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_get_flood_alerts,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_get_river_stations,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_get_provincial_waterways,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_get_drought_status,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_get_ag_weather_stations,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_get_livestock_prices,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_get_crop_regions,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_get_provincial_parks,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_get_fisheries_data,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_get_provincial_forests,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_get_surgical_wait_times,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_get_health_facilities,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_get_road_events,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_get_winter_road_conditions,pending,,,ArcGIS or Socrata host not yet reviewed
+manitoba,manitoba_get_traffic_cameras,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_get_crown_land,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_search_datasets,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_get_dataset_details,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_query_dataset,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_list_organizations,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_list_categories,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_search_gnb_socrata_datasets,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_query_gnb_socrata_dataset,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_list_geonb_services,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_get_geonb_service_layers,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_query_geonb_layer,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_get_flood_hazard_areas,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_get_historical_floods,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_get_wetlands,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_get_contaminated_sites,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_get_parcels,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_get_civic_addresses,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_get_health_facilities,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_get_public_schools,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_get_road_events,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_get_winter_road_conditions,pending,,,ArcGIS or Socrata host not yet reviewed
+new_brunswick,nb_get_traffic_cameras,pending,,,ArcGIS or Socrata host not yet reviewed
+nova_scotia,ns_search_datasets,pending,,,specialised dataset or derivation not mapped
+nova_scotia,ns_get_dataset_details,pending,,,specialised dataset or derivation not mapped
+nova_scotia,ns_query_dataset,supported,canada call socrata <id>,live_check.py,tabular datasets only; non-tabular returns 403
+nova_scotia,ns_list_organizations,pending,,,specialised dataset or derivation not mapped
+nova_scotia,ns_list_categories,pending,,,specialised dataset or derivation not mapped
+nova_scotia,ns_get_marine_aquaculture_leases,pending,,,specialised dataset or derivation not mapped
+nova_scotia,ns_get_landbased_aquaculture_licenses,pending,,,specialised dataset or derivation not mapped
+nova_scotia,ns_get_fish_hatchery_stocking,pending,,,specialised dataset or derivation not mapped
+nova_scotia,ns_get_aquaculture_production,pending,,,specialised dataset or derivation not mapped
+nova_scotia,ns_get_water_quality_monitoring,pending,,,specialised dataset or derivation not mapped
+nova_scotia,ns_get_boil_water_advisories,pending,,,specialised dataset or derivation not mapped
+nova_scotia,ns_get_protected_areas,pending,,,specialised dataset or derivation not mapped
+nova_scotia,ns_get_air_quality_stations,pending,,,specialised dataset or derivation not mapped
+nova_scotia,ns_get_health_facilities,pending,,,specialised dataset or derivation not mapped
+nova_scotia,ns_get_vital_statistics,pending,,,specialised dataset or derivation not mapped
+nova_scotia,ns_get_chronic_disease_prevalence,pending,,,specialised dataset or derivation not mapped
+nutrient_file,nutrient_search_foods,merged,canada call cnf food,,local filter on the food list
+nutrient_file,nutrient_get_food_details,merged,canada call cnf food id=<code>,,fixture recorded
+nutrient_file,nutrient_get_nutrient_amounts,supported,canada call cnf nutrientamount,live_check.py,
+nutrient_file,nutrient_get_serving_sizes,unavailable,,,servingsize disconnected without a response on 2026-12-16
+nutrient_file,nutrient_search_by_food_group,unavailable,,,depends on foodgroup
+nutrient_file,nutrient_list_nutrients,merged,canada call cnf nutrientname,,
+nutrient_file,nutrient_list_food_groups,unavailable,,,foodgroup returned an empty list on 2026-12-16
+nutrient_file,nutrient_compare_foods,pending,,,local join of two nutrientamount calls not written
+ontario,ontario_search_datasets,supported,canada call ckan package_search --portal ontario,live_check.py,
+ontario,ontario_get_dataset_details,merged,canada call ckan package_show --portal ontario,,
+ontario,ontario_get_resource,merged,canada call ckan resource_show --portal ontario,,
+ontario,ontario_list_organizations,merged,canada call ckan organization_list --portal ontario,,
+ontario,ontario_get_dataset_stats,merged,canada call ckan package_search rows=0 --portal ontario,,
+ontario,ontario_get_population_projections,pending,,,specialised dataset or derivation not mapped
+open_parliament,parl_search_bills,merged,canada call parl bills,,
+open_parliament,parl_get_bill_details,merged,canada call parl bills/<session>/<number>,,
+open_parliament,parl_get_politicians,merged,canada call parl politicians,,
+open_parliament,parl_search_by_riding,pending,,,riding filter not verified
+open_parliament,parl_get_party_members,pending,,,party filter not verified
+open_parliament,parl_get_votes,supported,canada call parl votes,live_check.py,paged
+open_parliament,parl_get_voting_record,merged,canada call parl votes/ballots politician=<slug>,,
+open_parliament,parl_get_debates,merged,canada call parl debates,,
+open_parliament,parl_search_hansard,pending,,,full-text search parameter not verified
+open_parliament,parl_get_ballots,merged,canada call parl votes/ballots,,
+quebec,quebec_search_datasets,supported,canada call ckan package_search --portal quebec,live_check.py,
+quebec,quebec_get_dataset_details,merged,canada call ckan package_show --portal quebec,,
+quebec,quebec_query_dataset,merged,canada call ckan datastore_search --portal quebec,,
+quebec,quebec_list_organizations,merged,canada call ckan organization_list --portal quebec,,
+quebec,quebec_list_categories,merged,canada call ckan group_list --portal quebec,,
+quebec,quebec_get_health_installations,pending,,,specialised dataset or derivation not mapped
+quebec,quebec_get_er_wait_times,pending,,,specialised dataset or derivation not mapped
+quebec,quebec_get_population_by_municipality,pending,,,specialised dataset or derivation not mapped
+quebec,quebec_get_road_conditions,pending,,,specialised dataset or derivation not mapped
+quebec,quebec_get_road_works,pending,,,specialised dataset or derivation not mapped
+quebec,quebec_get_road_events,pending,,,specialised dataset or derivation not mapped
+quebec,quebec_get_bridge_structures,pending,,,specialised dataset or derivation not mapped
+quebec,quebec_get_forest_fires_history,pending,,,specialised dataset or derivation not mapped
+quebec,quebec_get_air_quality_stations,pending,,,specialised dataset or derivation not mapped
+quebec,quebec_get_air_quality_index,pending,,,specialised dataset or derivation not mapped
+quebec,quebec_get_water_quality_monitoring,pending,,,specialised dataset or derivation not mapped
+quebec,quebec_get_electricity_data,pending,,,specialised dataset or derivation not mapped
+quebec,quebec_get_protected_areas,pending,,,specialised dataset or derivation not mapped
+recalls,recalls_get_recent,merged,canada call recalls export,,sort by Last updated
+recalls,recalls_search,supported,canada call recalls export <field>=<text>,live_check.py,"daily export, local filter"
+recalls,recalls_get_details,supported,Session.load_recall / canada trace,test_trace_recall_to_lots_and_registry; live_check.py,affected-products table parsed
+recalls,recalls_get_food,merged,canada call recalls export Organization=CFIA,,
+recalls,recalls_get_vehicles,merged,canada call recalls export Organization=TC,,Transport Canada rows in the same export
+recalls,recalls_get_health_products,merged,canada call recalls export Category=Drugs,,
+saskatchewan,saskatchewan_search_datasets,unavailable,,,data.gov.sk.ca did not resolve on 2026-12-16
+saskatchewan,saskatchewan_get_dataset_details,unavailable,,,data.gov.sk.ca did not resolve on 2026-12-16
+saskatchewan,saskatchewan_query_dataset,unavailable,,,data.gov.sk.ca did not resolve on 2026-12-16
+saskatchewan,saskatchewan_list_organizations,unavailable,,,data.gov.sk.ca did not resolve on 2026-12-16
+saskatchewan,saskatchewan_list_categories,unavailable,,,data.gov.sk.ca did not resolve on 2026-12-16
+saskatchewan,saskatchewan_get_crop_yields,unavailable,,,data.gov.sk.ca did not resolve on 2026-12-16
+saskatchewan,saskatchewan_get_grain_elevators,unavailable,,,data.gov.sk.ca did not resolve on 2026-12-16
+saskatchewan,saskatchewan_get_mineral_mines,unavailable,,,data.gov.sk.ca did not resolve on 2026-12-16
+saskatchewan,saskatchewan_get_fire_bans,unavailable,,,data.gov.sk.ca did not resolve on 2026-12-16
+saskatchewan,saskatchewan_get_historic_wildfires,unavailable,,,data.gov.sk.ca did not resolve on 2026-12-16
+saskatchewan,saskatchewan_get_air_quality,unavailable,,,data.gov.sk.ca did not resolve on 2026-12-16
+saskatchewan,saskatchewan_get_wsa_stations,unavailable,,,data.gov.sk.ca did not resolve on 2026-12-16
+saskatchewan,saskatchewan_get_wsa_reservoirs,unavailable,,,data.gov.sk.ca did not resolve on 2026-12-16
+statcan,sc_search_cubes,merged,canada call wds getAllCubesListLite,,local filter
+statcan,sc_get_cube_metadata,supported,canada call wds getCubeMetadata,live_check.py,
+statcan,sc_get_code_sets,merged,canada call wds getCodeSets,,
+statcan,sc_get_series_info_by_vector,merged,canada call wds getSeriesInfoFromVector,,
+statcan,sc_get_series_info_by_coord,supported,canada call wds getSeriesInfoFromCubePidCoord,refresh.py population(),
+statcan,sc_get_data_by_vector,supported,Vectors / Series statcan.vector,test_wds_values_are_requantized_exactly_and_suppression_kept; live_check.py,
+statcan,sc_get_data_by_coord,merged,canada call wds getDataFromCubePidCoordAndLatestNPeriods,,
+statcan,sc_get_data_by_date_range,supported,"Vectors(ids, start, end)",live_check.py,
+statcan,sc_get_bulk_vector_data,merged,canada call wds getBulkVectorDataByRange,,
+statcan,sc_get_changed_series,merged,canada call wds getChangedSeriesList,,
+statcan,sc_get_changed_cubes,merged,canada call wds getChangedCubeList/<date>,,
+statcan,sc_get_sdmx_structure,pending,,,SDMX endpoints not yet registered
+statcan,sc_get_sdmx_data,pending,,,SDMX endpoints not yet registered
+statcan,sc_get_sdmx_vector_data,pending,,,SDMX endpoints not yet registered
+statcan,sc_fetch_vectors_to_store,supported,Session.fetch(Vectors(...)),live_check.py,stored as Parquet partitions
+toronto,toronto_search_datasets,supported,canada call ckan package_search --portal toronto,live_check.py,
+toronto,toronto_get_dataset_details,merged,canada call ckan package_show --portal toronto,,
+toronto,toronto_get_resource,merged,canada call ckan resource_show --portal toronto,,
+toronto,toronto_list_organizations,merged,canada call ckan organization_list --portal toronto,,
+toronto,toronto_get_dataset_stats,merged,canada call ckan package_search rows=0 --portal toronto,,
+toronto,toronto_get_ttc_stops,pending,,,specialised dataset or derivation not mapped
+toronto,toronto_get_ttc_routes,pending,,,specialised dataset or derivation not mapped
+toronto,toronto_get_neighbourhood_profile,pending,,,specialised dataset or derivation not mapped
+toronto,toronto_compare_neighbourhoods,pending,,,specialised dataset or derivation not mapped
+toronto,toronto_get_311_requests,pending,,,specialised dataset or derivation not mapped
+toronto,toronto_get_rentsafe_evaluations,pending,,,specialised dataset or derivation not mapped
+toronto,toronto_get_short_term_rentals,pending,,,specialised dataset or derivation not mapped
+weather,wx_get_aqhi,merged,canada call geomet aqhi-observations-realtime,,collection listed on 2026-12-16
+weather,wx_get_aqhi_forecast,merged,canada call geomet aqhi-forecasts-realtime,,collection listed on 2026-12-16
+weather,wx_get_aqhi_history,pending,,,specialised dataset or derivation not mapped
+weather,wx_get_climate_daily,supported,canada call geomet climate-daily,live_check.py,
+weather,wx_get_climate_monthly,merged,canada call geomet climate-monthly,,collection listed on 2026-12-16
+weather,wx_get_climate_normals,merged,canada call geomet climate-normals,,collection listed on 2026-12-16
+weather,wx_get_climate_projections,merged,canada call geomet climate:cmip5:projected:annual:anomaly,,collection listed on 2026-12-16
+weather,wx_get_drought_index,merged,canada call geomet climate:spei-3:historical,,collection listed on 2026-12-16
+weather,wx_compare_climate_periods,pending,,,specialised dataset or derivation not mapped
+weather,wx_get_climate_trends,merged,canada call geomet ahccd-trends,,collection listed on 2026-12-16
+weather,wx_list_collections,merged,GeoMet /collections,,
+weather,wx_get_collection_items,supported,canada call geomet <collection>,live_check.py,paged by next link
+weather,wx_get_current_conditions,merged,canada call geomet citypageweather-realtime,,collection listed on 2026-12-16
+weather,wx_get_forecast,pending,,,specialised dataset or derivation not mapped
+weather,wx_get_weather_alerts,merged,canada call geomet weather-alerts,,collection listed on 2026-12-16
+weather,wx_search_stations,merged,canada call geomet climate-stations,,collection listed on 2026-12-16
+weather,wx_get_station_data,pending,,,specialised dataset or derivation not mapped
+weather,wx_get_water_levels,merged,canada call geomet hydrometric-realtime,,collection listed on 2026-12-16
+weather,wx_get_water_flow,merged,canada call geomet hydrometric-realtime,,collection listed on 2026-12-16
+weather,wx_get_daily_mean_water,merged,canada call geomet hydrometric-daily-mean,,collection listed on 2026-12-16
+weather,wx_search_hydro_stations,merged,canada call geomet hydrometric-stations,,collection listed on 2026-12-16
+weather,wx_get_flood_risk,pending,,,specialised dataset or derivation not mapped
+weather,wx_get_marine_forecast,merged,canada call geomet marineweather-realtime,,collection listed on 2026-12-16
+weather,wx_get_hurricane_tracks,merged,canada call geomet hurricanes-track-realtime,,collection listed on 2026-12-16
+weather,wx_get_thunderstorm_outlook,merged,canada call geomet thunderstorm_outlook,,collection listed on 2026-12-16
+weather,wx_get_radar_data,pending,,,specialised dataset or derivation not mapped
+weather,wx_get_lightning,pending,,,specialised dataset or derivation not mapped
+weather,wx_get_uv_index,pending,,,specialised dataset or derivation not mapped
+weather,wx_get_snow_depth,pending,,,specialised dataset or derivation not mapped
+weather,wx_get_snow_water_equivalent,pending,,,specialised dataset or derivation not mapped
+weather,wx_get_weather_summary,pending,,,specialised dataset or derivation not mapped
+weather,wx_get_historical_extremes,merged,canada call geomet ltce-temperature,,collection listed on 2026-12-16
+weather,wx_get_growing_season,pending,,,specialised dataset or derivation not mapped
+weather,wx_get_heating_cooling_days,pending,,,specialised dataset or derivation not mapped
+york_region,york_region_search_datasets,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,york_region_get_dataset_details,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,york_region_query_features,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,york_region_list_organizations,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,york_region_list_categories,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,markham_search_datasets,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,markham_get_dataset_details,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,markham_query_features,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,markham_list_organizations,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,markham_list_categories,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,newmarket_search_datasets,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,newmarket_get_dataset_details,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,newmarket_query_features,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,newmarket_list_organizations,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,newmarket_list_categories,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,aurora_search_datasets,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,aurora_get_dataset_details,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,aurora_query_features,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,aurora_list_organizations,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,aurora_list_categories,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,york_region_get_transit_stops,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,york_region_get_transit_routes,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,york_region_get_road_network,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,york_region_get_public_health,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,york_region_get_census_demographics,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,york_region_get_waste_data,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,markham_get_addresses,pending,,,ArcGIS or Socrata host not yet reviewed
+york_region,markham_get_road_network,pending,,,ArcGIS or Socrata host not yet reviewed

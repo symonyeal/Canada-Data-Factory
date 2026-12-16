@@ -9,6 +9,8 @@ tmp = root / "data" / "pytest-tmp"
 if subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--basetemp", str(tmp), "tests"],
                   cwd=root).returncode:
     sys.exit("unit tests failed")
+if subprocess.run([sys.executable, "ledger.py", "--check"], cwd=root).returncode:
+    sys.exit("ledger out of step with the DESIGN.md inventory")
 data = json.loads((root / "flows.js").read_text().split("=", 1)[1].strip(";\n"))
 assert len(data["years"]) == 26 and len(data["names"]) == 13
 for year in range(2000, 2026):

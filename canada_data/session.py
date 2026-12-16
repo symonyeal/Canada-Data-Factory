@@ -350,8 +350,9 @@ class Session:
                 self.load_recall(e.split(":", 1)[1])
             if e.startswith("din:") and "registered_product" in types and not self.graph.touching(e, ["registered_product"]):
                 self.load_product(e)
-        assertions, truncated = self.graph.trace(start, list(via), depth, limit, expand)
-        return Trace(start, assertions, truncated)
+        blocked = set()
+        assertions, truncated = self.graph.trace(start, list(via), depth, limit, expand, blocked=blocked)
+        return Trace(start, assertions, truncated, sorted(blocked))
 
     # ---- user tables (replaces upstream datastore create/insert/query/list/schema/drop) -----------------------
     def import_table(self, name, table):
@@ -377,9 +378,14 @@ class Session:
         """DuckDB over read-only views: observations (all datasets), each user table, and the graph tables."""
         import duckdb
         con = duckdb.connect()
-        paths = [str(self.store.root / p).replace("\\", "/") for (p,) in self.store.q("select path from partition")]
-        if paths:
-            con.execute(f"create view observations_all as select * from read_parquet({paths!r}, filename=true)")
+        parts = {}
+        for ds, p in self.store.q("select dataset, path from partition order by id"):
+            parts.setdefault(ds, []).append((self.store.root / p).as_posix())
+        selects = [f"select '{ds}' as dataset, * from read_parquet({ps!r})" for ds, ps in parts.items()] or [
+            "select null::varchar dataset, null::varchar series, null::varchar ref_date, null::varchar value, "
+            "null::varchar status where false"]
+        # every stored partition, including superseded values; Session.fetch returns the latest per key
+        con.execute("create view observations as " + " union all by name ".join(selects))
         for name, p in self.store.q("select name, path from user_table"):
             con.execute(f"create view {name} as select * from read_parquet('{(self.store.root / p).as_posix()}')")
         return con.sql(query) if query else con
@@ -390,6 +396,7 @@ class Trace:
     start: str
     assertions: list
     truncated: bool
+    blocked: list = field(default_factory=list)  # hub entities not expanded
 
     def entities(self, prefix):
         return sorted({p["entity"] for a in self.assertions for p in a["participants"] if p["entity"].startswith(prefix)})
