@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Canada Atlas · Interprovincial migration</title>
+<link rel="stylesheet" href="atlas.css">
+<header><strong><span>✳</span> Canada Atlas</strong><span>Population &nbsp; / &nbsp; Internal migration</span></header>
+<main>
+<div class="controls">
+<label>Focus region<select id="region"></select></label>
+<label>Compare with<select id="peer"></select></label>
+<label>Direction<select id="direction"><option>Arrivals</option><option>Departures</option></select></label>
+<button id="download">Export comparison ↓</button>
+</div>
+<section>
+<article>
+<div class="eyebrow">Migration network · schematic</div>
+<h1 id="heading"></h1>
+<p id="summary"></p>
+<svg id="network" viewBox="0 0 760 400" role="group" aria-label="Migration flows by province and territory. Select a region to focus."></svg>
+<p id="route" aria-live="polite"></p>
+<div class="timeline"><button id="play">Play</button><input id="year" aria-label="Starting year" type="range" min="2000" max="2025" value="2024"><output id="period"></output></div>
+<p id="quality"></p>
+</article>
+<aside>
+<div class="eyebrow">Comparative analytics</div>
+<h2 id="compare"></h2>
+<table id="metrics"></table>
+<h3 id="history"></h3>
+<svg viewBox="0 0 360 155" id="trend" role="img" aria-label="Net migration history in persons"></svg>
+<div id="key"></div>
+<h3 id="rank"></h3>
+<div id="leaders"></div>
+</aside>
+</section>
+<details><summary>All routes for the selected regions</summary><div class="scroll"><table id="all"></table></div></details>
+<footer>Adapted from <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1710002201">Statistics Canada, Estimates of interprovincial migrants by province or territory of origin and destination, annual</a>, 2000/2001 to 2025/2026. This does not constitute an endorsement by Statistics Canada of this product. <a href="https://www.statcan.gc.ca/en/terms-conditions/open-licence">Open Licence</a>.
+<p>Regions are positioned schematically. Line width scales with the square root of the number of people. Net migration equals arrivals less departures. Counts exclude international migration. The diagonal has no reported flow.</p></footer>
+</main>
+<script src="flows.js"></script>
+<script src="atlas.js"></script>
+</html>

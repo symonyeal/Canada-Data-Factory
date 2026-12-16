@@ -1,0 +1,10 @@
+__pycache__/
+*.part
+*.parquet
+*.duckdb*
+*.sqlite*
+*.local.json
+.env
+data/
+*.png
+.ruff_cache/
