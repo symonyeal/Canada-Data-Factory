@@ -18,6 +18,7 @@ function network(m,a,inbound,ranked){
   const largest=ranked[0][1];
   let paths="",nodes="";
   for(const [i,count] of ranked.slice().reverse()){
+    if(count===0)continue;
     const [u,v]=positions[i];
     const cx=(x+u)/2+(y-v)*.22, cy=(y+v)/2+(u-x)*.22;
     const line="M"+x+","+y+" Q"+cx+","+cy+" "+u+","+v;
@@ -99,6 +100,9 @@ function render(changed){
   exportRows=[[period, ...[a,b].flatMap(i=>["To "+codes[i],"From "+codes[i]])],
     ...labels.map((name,i)=>[name,m[i][a],m[a][i],m[i][b],m[b][i]])];
   el("all").innerHTML=table(exportRows);
+  exportRows=exportRows.map((row,i)=>[...row,
+    i?(y===2025?"Preliminary":"Final"):"Estimate status",
+    i?"Statistics Canada 17-10-0022-01":"Source"]);
   network(m,a,incoming,ranked);historyChart(a,b,y);
 }
 function stop(){clearInterval(timer);timer=null;el("play").textContent="Play"}

@@ -39,7 +39,17 @@ with sync_playwright() as pw:
     page.click("#play")
     with page.expect_download() as dl:
         page.click("#download")
-    assert len(dl.value.path().read_text().splitlines()) == 14
+    exported = dl.value.path().read_text().splitlines()
+    assert len(exported) == 14 and all(",Final," in r for r in exported[1:])
+    page.locator("#year").fill("2025")
+    with page.expect_download() as latest:
+        page.click("#download")
+    rows = latest.value.path().read_text().splitlines()
+    assert len(rows) == 14 and all(",Preliminary,Statistics Canada" in r for r in rows[1:])
+    page.select_option("#region", "Alberta")
+    page.evaluate("atlas.years[2025][4][7]=0;render()")
+    assert page.locator("#network path").count() == sum(
+        bool(n) for j, n in enumerate(data["years"]["2025"][4]) if j != 7)
     for width in (1350, 390):
         page.set_viewport_size({"width": width, "height": 900})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
