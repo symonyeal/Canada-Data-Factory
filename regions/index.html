@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canada Regional Profiles</title>
+<meta name="description" content="Population, housing, workforce and industry comparisons for Canada, its provinces and territories and local Census geographies, queried live from public sources.">
+<meta name="theme-color" content="#173f35">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23173f35'/%3E%3Cpath d='M9 22V10h5.5a3.5 3.5 0 010 7H9m6 0l4 5M19 10v12' stroke='white' stroke-width='2.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the profile</a>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Z M9 3v16 M15 5v16"/></svg></span><span>Canada <span class="brand-light">Regional Profiles</span></span></a>
+    <nav class="topbar-links" aria-label="Project">
+      <button type="button" class="link-btn" id="open-sources">Data and sources</button>
+      <a href="https://github.com/symonyeal/Canada-Data-Factory">Source code</a>
+    </nav>
+  </div>
+</header>
+<section class="hero brief-header" aria-labelledby="place-name">
+  <div class="wrap">
+    <div class="place-heading"><div><h1 id="place-name">Canada</h1><p class="place-meta" id="place-meta">Country</p></div>
+      <div class="place-actions"><button type="button" class="btn ghost" id="explore-map">Explore map</button><button type="button" class="btn ghost" id="copy-link">Copy link</button></div>
+    </div>
+    <form class="geo-bar" id="geo-bar" role="search" aria-label="Choose a geography" onsubmit="return false">
+      <div class="field combo"><label for="place-input">Find a region</label>
+        <input id="place-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="place-list" placeholder="Search by name" autocomplete="off">
+        <ul id="place-list" role="listbox" class="combo-list" hidden></ul>
+      </div>
+      <label class="field"><span>Province or territory</span><select id="province"></select></label>
+      <label class="field"><span>Benchmark</span><select id="bench"><option value="CA">Canada</option><option value="PT">Province or territory</option></select></label>
+      <label class="field geography-type"><span>Search geography type</span><select id="level">
+        <option value="CSD">Municipalities</option><option value="CD">Census divisions / counties</option><option value="CMACA">Metropolitan areas and agglomerations</option><option value="ER">Economic regions</option><option value="POPCNTR">Population centres</option>
+      </select></label>
+      <div class="field combo benchmark-search" id="benchmark-search" hidden>
+        <label for="bench-input">Benchmark region</label>
+        <input id="bench-input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bench-list" aria-describedby="bench-help" placeholder="Search the same geography type across Canada" autocomplete="off">
+        <ul id="bench-list" role="listbox" class="combo-list" hidden></ul>
+        <span id="bench-help">Choose a region to apply the benchmark.</span>
+      </div>
+    </form>
+    <p class="geo-status" id="geo-status" role="status" aria-live="polite"></p>
+  </div>
+</section>
+<nav class="section-nav" aria-label="Profile sections">
+  <div class="wrap"><ul id="section-links"></ul></div>
+</nav>
+<main id="main" tabindex="-1"></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div><strong>Canada Regional Profiles</strong>
+      <p>Observations are requested from Statistics Canada when a view is opened. Optional maps use OpenStreetMap. Census observations describe 2021; Census income describes 2020. Recent series state their own periods. Boundaries are a simplified copy of Statistics Canada's 2021 cartographic boundary files. Every exhibit names its source, geography and reference period.</p></div>
+    <ul>
+      <li><a href="https://www.statcan.gc.ca/en/terms-conditions/open-licence">Statistics Canada Open Licence</a></li>
+      <li><a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a></li>
+      <li><a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors (ODbL)</a></li>
+      <li><a href="https://github.com/symonyeal/Canada-Data-Factory/issues">Report a data issue</a></li>
+    </ul>
+  </div>
+</footer>
+<noscript><p class="wrap">This page requests its data from public services and needs JavaScript.</p></noscript>
+</body>
+</html>
