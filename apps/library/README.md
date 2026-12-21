@@ -1,30 +1,24 @@
-# canada_data
+# canada-data
 
-A Python library and command-line tool for free Canadian sources (Bank of Canada, Statistics Canada, Health Canada, CKAN portals, ECCC), with a local store, batching and replay. No dashboard uses it; it is developed here alongside them. Commands below run in this folder. [DESIGN.md](DESIGN.md) is its design and implementation plan.
-
-```python
-from canada_data import Session, FX, Vectors, Recall
-
-with Session.open("research") as ca:
-    print(ca.explain(FX(["FXUSDCAD", "FXEURCAD"], "2024-01-03", "2024-01-04")))   # plan only, no I/O
-    rates = ca.fetch(FX(["FXUSDCAD", "FXEURCAD"], "2024-01-03", "2024-01-04"))     # one request when cold
-    ca.pin("january-rates", rates)
-    print(ca.trace(Recall("RA-81816")).evidence())   # recall -> DIN -> lots -> DPD registration, with sources
-    print(ca.sql("select dataset, count(*) from observations group by 1").fetchall())
-```
+A Rust library and the `canada` command line for free Canadian sources (Bank of Canada, Statistics Canada, Health Canada, CKAN portals, ECCC), with a local store, batching and replay. No dashboard uses it; it is developed here alongside them. [DESIGN.md](DESIGN.md) is its design and implementation plan.
 
 ```text
-python -m canada_data.cli search "taux de change" --lang fr
-python -m canada_data.cli fetch boc.valet --series FXUSDCAD,FXEURCAD --from 2024-01-03 --to 2024-01-04 --pin january-rates
-python -m canada_data.cli --policy offline replay january-rates
-python -m canada_data.cli diff january-rates
-python -m canada_data.cli trace recall:RA-81816
-python -m canada_data.cli call ckan package_search q=wildfire rows=5 --portal bc
-python -m canada_data.cli call geomet climate-daily CLIMATE_IDENTIFIER=2101300 --cap 100
-python -m canada_data.cli status
+cargo build --release -p canada-data        # target/release/canada.exe
+canada search "taux de change" --lang fr
+canada explain boc.valet --series FXUSDCAD,FXEURCAD --from 2024-01-03 --to 2024-01-04   # plan only, no I/O
+canada fetch boc.valet --series FXUSDCAD,FXEURCAD --from 2024-01-03 --to 2024-01-04 --pin january-rates
+canada --policy offline replay january-rates
+canada diff january-rates
+canada trace recall:RA-81816                 # recall -> DIN -> lots -> DPD registration, with sources
+canada call ckan package_search q=wildfire rows=5 --portal bc
+canada call geomet climate-daily CLIMATE_IDENTIFIER=2101300 --cap 100
+canada sql "select dataset, count(*) from observations group by 1"
+canada import prices prices.csv              # then: canada sql "select * from prices"; canada tables; canada drop prices
+canada status
+canada gc                                    # delete files the manifest no longer references
 ```
 
-`pip install -e .` installs the same tool as `canada`. Exit codes are 0 complete, 2 invalid query, 3 incomplete, 4 unavailable and 5 integrity failure.
+Exit codes are 0 complete, 2 invalid query, 3 incomplete, 4 unavailable and 5 integrity failure. Results go to stdout and diagnostics to stderr. Rust callers use the same `canada_data::session::Session`.
 
 The tool reuses stored data before it sends any request.
 
@@ -36,7 +30,7 @@ The tool reuses stored data before it sends any request.
 
 ## Sources
 
-| Source | Reached through | Live check on 2026-12-16 |
+| Source | Reached through | Live check on 2026-12-21 |
 |---|---|---|
 | Bank of Canada Valet (FX, rates, groups) | series fetch, `call valet` | passed |
 | Statistics Canada WDS (vectors, cube metadata) | series fetch, `call wds` | passed |
@@ -46,20 +40,20 @@ The tool reuses stored data before it sends any request.
 | ECCC MSC GeoMet OGC API | `call geomet` | passed |
 | Open Parliament (third party), Nova Scotia Socrata, BC WFS | `call parl`, `call socrata`, `call wfs` | passed |
 
-Run `python live_check.py` to repeat these 22 checks. [ledger.csv](ledger.csv) records the state of each of the 295 upstream operations: 27 supported, 6 replaced, 74 merged, 17 unavailable and 171 pending. The definitions are at the top of [ledger.py](ledger.py). Manitoba, New Brunswick, York Region, IRCC datasets, SDMX and the specialised provincial feeds are still pending. Saskatchewan's portal did not resolve from this network.
+`cargo test --release -p canada-data --test live -- --ignored --nocapture` repeats these 22 checks against the live sources. [ledger.csv](ledger.csv) records the state of each of the 295 upstream operations: 27 supported, 6 replaced, 74 merged, 17 unavailable and 171 pending. The state definitions are at the top of [tests/ledger.rs](tests/ledger.rs), which checks the ledger against the DESIGN.md appendix and that every test it names exists. Manitoba, New Brunswick, York Region, IRCC datasets, SDMX and the specialised provincial feeds are still pending. Saskatchewan's portal did not resolve from this network.
 
 ## Storage
 
 ```text
-~/.canada-data/<name>/   (or CANADA_DATA_HOME)
+~/.canada-data/<name>/   (or CANADA_DATA_HOME; --home names a store or a path)
   manifest.sqlite        runs, coverage, pins, revisions, cached lookups, evidence graph, user tables
   blobs/aa/<sha256>      raw responses, stored once by content hash
   parts/<dataset>/<sha256>.parquet   immutable Zstandard Parquet partitions
 ```
 
-Facts are stored once, in Parquet. DuckDB queries them in place. A new partition becomes visible only after its file and its manifest record are both complete, so an interrupted write leaves the previous state valid. ArcticDB is not used, because its published production licence requires payment.
+Facts are stored once, in Parquet. DuckDB writes and queries them in place. A new partition becomes visible only after its file and its manifest record are both complete, so an interrupted write leaves the previous state valid. ArcticDB is not used, because its published production licence requires payment. Stores written by the earlier Python version open unchanged: cache keys and assertion version ids are computed from the same text.
 
-Certificates are checked against the operating system's trust store through `truststore`. Office proxies sign traffic with a root that Python's own bundle lacks, and verification stays on.
+Certificates are checked against the operating system's trust store. Office proxies sign traffic with a root that bundled certificate lists lack, and verification stays on.
 
 ## Hypergraph
 

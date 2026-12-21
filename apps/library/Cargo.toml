@@ -1,0 +1,23 @@
+[package]
+name = "canada-data"
+version = "0.3.0"
+edition = "2024"
+description = "Free Canadian public data from a terminal or SQL, with local evidence and replay"
+publish = false
+
+[[bin]]
+name = "canada"
+path = "src/main.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json = { workspace = true, features = ["raw_value"] }
+reqwest.workspace = true
+sha2.workspace = true
+chrono.workspace = true
+csv.workspace = true
+duckdb = { version = "1.20001", default-features = false, features = ["parquet"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
+scraper = "0.29"
+ego-tree = "0.11"
+regex = "1"

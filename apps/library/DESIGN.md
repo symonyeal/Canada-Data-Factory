@@ -2,6 +2,8 @@
 
 ## Status
 
+2026-12-21: the library is now the Rust crate `canada-data` and its `canada` binary. Store layout, cache keys, assertion version ids and CLI output are unchanged: 26 live commands gave byte-identical stdout and exit codes from both versions, and each reads the other's store. The Python package, its import API and `ledger.py` were archived; `ledger.csv` is now kept by hand and checked by `tests/ledger.rs`.
+
 2026-12-16. Phases 1 and 2 meet their exit tests but each lacks one listed item: a size-capped cache (phase 1) and a written pilot report (phase 2). Phases 0, 3, 4 and 6 are partly done. Phase 5 is open, with 171 of the 295 upstream operations pending in ledger.csv. The dashboard now has per-capita rates, a baseline comparison, contribution analysis and the scenario lab. The hypergraph layout benchmark, its CSR arrays, the encoding check and research.py were archived on 2026-12-20 with no product consumer; their results stay below. On the same date the repository became Canada Data Factory, with the migration dashboard in apps/migration and its data built in Rust. Next: SDMX, an ArcGIS host review, geographic crosswalks and the specialised provincial feeds.
 
 ## Goal
@@ -31,7 +33,7 @@ Some follow-up HTTPS calls to Health Canada failed certificate validation. Keep 
 
 ## Constraints
 
-- No MCP dependency, server process, tool discovery handshake, model, API subscription or remote infrastructure required. Initial target is local Windows with Python 3.14. Check binary dependency availability before committing to packaging.
+- No MCP dependency, server process, tool discovery handshake, model, API subscription or remote infrastructure required. Target is local Windows; one Rust binary with DuckDB and SQLite compiled in.
 - Preserve meaningful source operations, bilingual discovery and labels, native identifiers, dates, suppression flags and publisher attribution. Full scope is the pinned inventory. Territories including Yukon are proposed additions after that scope, subject to source review.
 - Download on demand. A catalogue entry permits discovery only. A dataset earns query and linkage support through separate tests. Never suggest nationwide coverage from a subset of jurisdictions.
 - Keep original code separate. Use upstream as a behaviour reference. Track the MIT notice for any reused code and check each publisher's terms, attribution, retention and redistribution separately. Default to local use. Keep source archives outside version control. Commit only licensed, compact preview extracts.
@@ -77,8 +79,8 @@ The [Global Flow Monitor](https://globaloilnetwork.staffinganalytics.io/) inspir
 
 | Choice | Reason and condition for reconsideration |
 |---|---|
-| Python package and thin CLI over one typed query model | Direct calls suit notebooks and automation. A CLI adds process startup, so time it separately. Avoid a second implementation in Rust unless profiling attributes material cost to a specific parser or traversal. |
-| HTTPX session, SQLite manifest and search, Parquet data, embedded DuckDB SQL | One writer coordinates snapshots while readers query immutable files. Start with JSON and SQLite for small calls. Load Arrow and DuckDB only for table work. If a plain DuckDB table solves a task, keep it there. |
+| Rust crate and one CLI over one typed query model | The CLI and `canada sql` cover terminal and notebook use; the crate's `Session` serves Rust callers. The Python import API had no consumer and was retired on 2026-12-21; a PyO3 shell over the same crate can return when one appears. |
+| One HTTP session (reqwest, OS trust store), SQLite manifest and search, Parquet data, embedded DuckDB SQL | One writer coordinates snapshots while readers query immutable files. Start with JSON and SQLite for small calls. DuckDB writes and reads the Parquet partitions and serves SQL. If a plain DuckDB table solves a task, keep it there. |
 | Protocol adapters plus dataset descriptions and a few custom parsers | A wrapper per tool duplicates validation, paging and refresh logic. A single generic URL client leaves callers responsible for units, geography and missing values. |
 | Typed hyperedges stored as relational rows | A table can express a multi-party fact directly. Shared incidence indexes add reusable reverse lookup and provenance. Benchmark against domain SQL. Skip a dedicated graph service unless it wins a measured workload including maintenance. |
 | Deterministic plans, explicit links | Search can suggest a dataset. Only stable identifiers, reviewed crosswalks or declared transformations can create factual joins. Defer embeddings, autonomous text extraction and causal inference. |
@@ -86,19 +88,6 @@ The [Global Flow Monitor](https://globaloilnetwork.staffinganalytics.io/) inspir
 ## Interfaces
 
 Proposed names are provisional. All examples describe the intended contract.
-
-```python
-from canada_data import Session, FX, Recall
-
-with Session.open("research", policy="prefer_fresh") as ca:
-    rates = FX(["FXUSDCAD", "FXEURCAD"], start="2024-01-03", end="2024-01-04")
-    print(ca.explain(rates))                 # offline plan, known costs and unknowns
-    result = ca.fetch(rates)
-    table = result.arrow()
-    case = ca.trace(Recall("RA-81816"), via=["scope", "registered_product"], depth=2)
-    print(case.evidence())
-    ca.pin("january-rates", result)
-```
 
 ```text
 canada search "taux de change" --lang fr
@@ -110,14 +99,14 @@ canada replay january-rates --offline
 ```
 
 - Search returns stable dataset IDs, publisher, geography, time coverage, available languages, access requirements and supported filters. Rank exact identifier, exact bilingual alias, then local full-text matches. A missing translation carries its original language. Ambiguous place names return choices.
-- A versioned JSON request is the common input to Python and CLI. Fields include dataset, selection, predicates, time interval, geography and vintage, language, freshness, optional snapshot and budgets. Validate against the dataset description before I/O. Preserve source order where meaningful. Return typed rows, a manifest ID, coverage, warnings and a record-to-evidence map. Large results stream in batches or return a file handle.
+- A versioned JSON request is the common input to the crate and the CLI. Fields include dataset, selection, predicates, time interval, geography and vintage, language, freshness, optional snapshot and budgets. Validate against the dataset description before I/O. Preserve source order where meaningful. Return typed rows, a manifest ID, coverage, warnings and a record-to-evidence map. Large results stream in batches or return a file handle.
 - SQL users open a named snapshot as read-only views such as fx, recall_scope and product. SQL operates locally. Network calls occur only through explicit fetch or refresh. Export CSV with a companion manifest on request, or Parquet with a manifest reference. Keep human diagnostics off stdout.
 - Strict mode fails on incomplete required inputs. Explicit partial mode returns each failure, actual coverage and missing partitions. CLI exit codes 0 complete, 2 invalid query, 3 incomplete, 4 unavailable, 5 integrity failure. Example failure: an offline request for an absent day returns the missing interval and zero network calls. No automatic fallback to today's release.
 
 ## Execution and data ownership
 
 ```text
-Python / CLI / saved query
+CLI / Rust caller / saved query
         -> validate -> plan -> local coverage check
                             -> remote tasks for uncovered inputs
         -> decode -> validate -> commit immutable partitions

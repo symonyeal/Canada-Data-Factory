@@ -43,14 +43,8 @@ class App:
 
 
 APPS = {
-    "library": App(
-        None,
-        "canada_data, a Python library and command line for free Canadian sources",
-        [
-            [PY, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--basetemp", "../../target/pytest-tmp", "tests"],
-            [PY, "ledger.py", "--check"],
-        ],
-    ),
+    # A workspace crate: its tests, including the ledger check, run with the workspace tests.
+    "library": App(None, "canada-data, a Rust library and the `canada` command line for free Canadian sources"),
     "migration": App(
         "Migration",
         "who moves between the 13 provinces and territories, 2000/01 to 2025/26.",

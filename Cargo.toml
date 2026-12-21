@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/statcan", "apps/migration", "apps/rent", "apps/regions/tools/boundaries"]
+members = ["crates/statcan", "apps/library", "apps/migration", "apps/rent", "apps/regions/tools/boundaries"]
 
 [workspace.dependencies]
 statcan = { path = "crates/statcan" }
