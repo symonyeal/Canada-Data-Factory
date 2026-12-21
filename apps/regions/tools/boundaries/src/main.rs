@@ -2,7 +2,7 @@
 //!
 //! Usage: boundaries <cache-dir> <out-dir>
 //!   csd-<pr>.json   census subdivisions of a province or territory, from the source geometry on the service's
-//!                   1e-4 degree grid (see fetch.rs)
+//!                   1e-4 degree grid (see GRID)
 //!   cd-<pr>.json    census divisions as unions of their subdivisions (CDUID: first four digits of CSDUID)
 //!   pr.json         provinces and territories as unions of their subdivisions, coarser
 //!   er-, cma-, pc-<pr>.json   economic regions, metropolitan-area parts and population-centre parts, generalised
@@ -11,8 +11,12 @@
 //! interior junctions no longer pin their outlines. Each level drops islands and holes under its smallest area, then
 //! simplifies every arc once, so neighbours within a level share their borders exactly.
 //! No statistics are written: the page asks the public services for every observation.
+//!
+//! Geometry is quantized by the server to a 1e-4 degree grid anchored at (142° W, 84° N) (Esri JSON
+//! `quantizationParameters`, "view" mode: rings delta-encoded, repeated grid cells dropped). Snapping every feature to
+//! one grid keeps the positions that neighbours share identical; full-resolution Arctic coastlines are too large to
+//! serve. Pages are fetched and cached by `statcan::arcgis` (about 150 MB), so an interrupted fetch resumes.
 
-mod fetch;
 mod simplify;
 mod topo;
 mod topojson;
@@ -39,6 +43,31 @@ const MIN_FINE: f64 = 0.5;
 const MIN_COARSE: f64 = 25.0;
 /// Quantization grid per file (positions per axis).
 const Q: f64 = 1e5;
+/// The service's quantization grid: origin (x0, y0) = (-142, 84) degrees, cell 1e-4 degrees, y downward.
+const GRID: &str = r#"{"mode":"view","originPosition":"upperLeft","tolerance":0.0001,"extent":{"xmin":-142,"ymin":41,"xmax":-52,"ymax":84,"spatialReference":{"wkid":4326}}}"#;
+
+/// Cached pages of layer `l` matching `w`, `n` features per request; `offset` is the server's generalisation in
+/// degrees (None: none); without `geometry`, attributes only.
+fn pages(
+    cache: &Path,
+    name: &str,
+    l: u32,
+    w: &str,
+    n: usize,
+    offset: Option<&str>,
+    geometry: bool,
+) -> Result<Vec<PathBuf>, String> {
+    let mut p = vec![
+        ("outFields", "*"),
+        ("returnGeometry", if geometry { "true" } else { "false" }),
+        ("outSR", "4326"),
+        ("quantizationParameters", GRID),
+    ];
+    if let Some(o) = offset {
+        p.push(("maxAllowableOffset", o));
+    }
+    statcan::arcgis::pages(l, w, &p, n, &cache.join(name)).map_err(|e| e.to_string())
+}
 
 struct Raw {
     props: Map<String, Value>,
@@ -268,21 +297,17 @@ fn emit(
 
 fn run(cache: &Path, out: &Path) -> Result<(), String> {
     std::fs::create_dir_all(out).map_err(|e| e.to_string())?;
-    let q = |layer, filter: &str, page, offset, geometry| fetch::Query {
-        layer,
-        filter: Box::leak(filter.to_string().into_boxed_str()),
-        page,
-        offset,
-        geometry,
-    };
-
     // Subdivisions of Canada; divisions and provinces are their unions.
     let mut csd = Vec::new();
     for pr in PT {
-        csd.extend(read(&fetch::pages(
-            &q(9, &format!("PRUID='{pr}'"), 100, None, true),
-            &format!("csd-{pr}"),
+        csd.extend(read(&pages(
             cache,
+            &format!("csd-{pr}"),
+            9,
+            &format!("PRUID='{pr}'"),
+            100,
+            None,
+            true,
         )?)?);
     }
     let t = topo::build(&csd.iter().map(|f| f.polys.clone()).collect::<Vec<_>>());
@@ -304,16 +329,8 @@ fn run(cache: &Path, out: &Path) -> Result<(), String> {
         t.arcs.iter().map(Vec::len).sum::<usize>()
     );
 
-    let cds = read(&fetch::pages(
-        &q(4, "1=1", 6000, None, false),
-        "cd-attributes",
-        cache,
-    )?)?;
-    let prs = read(&fetch::pages(
-        &q(0, "1=1", 6000, None, false),
-        "pr-attributes",
-        cache,
-    )?)?;
+    let cds = read(&pages(cache, "cd-attributes", 4, "1=1", 150, None, false)?)?;
+    let prs = read(&pages(cache, "pr-attributes", 0, "1=1", 150, None, false)?)?;
     let cd_index: HashMap<String, usize> = cds
         .iter()
         .enumerate()
@@ -410,16 +427,14 @@ fn outlines(cache: &Path, out: &Path) -> Result<(), String> {
         (7, "pc", "PCNAME", &["PCUID", "PCPUID", "PRUID"][..]),
     ] {
         for pr in PT {
-            let raw = read(&fetch::pages(
-                &fetch::Query {
-                    layer,
-                    filter: Box::leak(format!("PRUID='{pr}'").into_boxed_str()),
-                    page: 1000,
-                    offset: Some(".0005"),
-                    geometry: true,
-                },
-                &format!("{key}-{pr}"),
+            let raw = read(&pages(
                 cache,
+                &format!("{key}-{pr}"),
+                layer,
+                &format!("PRUID='{pr}'"),
+                1000,
+                Some(".0005"),
+                true,
             )?)?;
             if raw.is_empty() {
                 continue;

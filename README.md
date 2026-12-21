@@ -17,7 +17,7 @@ Each app is a folder `apps/<name>/` with its `README.md`, its page in `site/` (p
 
 ## Shared code
 
-- `crates/statcan` (Rust): HTTP with retries, a download cache that validates a file before accepting it and records its hash and retrieval time, and a streaming reader for Statistics Canada full-table CSV downloads. The migration and rent builds both read their tables through it.
+- `crates/statcan` (Rust): HTTP with retries, a download cache that validates a file before accepting it and records its hash and retrieval time, a streaming reader for Statistics Canada full-table CSV downloads, and paged, cached queries against the 2021 cartographic boundary map service. The migration and rent builds read their tables through it, and the regions and rent boundary builders fetch their geometry through it.
 
 ## Checks
 

@@ -1,6 +1,8 @@
 //! Statistics Canada retrieval shared by the apps: HTTP with retries (`net`), a validated
-//! download cache with provenance (`cache`) and full-table CSV access (`Table`).
+//! download cache with provenance (`cache`), full-table CSV access (`Table`) and paged map-service
+//! queries (`arcgis`).
 //! Legend: p path; d JSON document.
+pub mod arcgis;
 pub mod cache;
 pub mod net;
 mod table;

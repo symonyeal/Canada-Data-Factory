@@ -21,3 +21,4 @@ apps/rent/data/processed/.staging-*
 apps/rent/site/data/
 apps/rent/tests/*.png
 apps/rent/tests/browser.json
+.sentrux/

@@ -3,15 +3,12 @@
 //! Canada Lambert); t server generalization tolerance (m); q output quantum (m); a ring area
 //! (m², signed); m minimum kept ring area; c label point; d delta-encoded ring; pr province code.
 use serde_json::{Value, json};
-use statcan::{E, net, read, write};
+use statcan::{E, arcgis, write};
 use std::{collections::BTreeMap, fs, path::Path};
-
-const SVC: &str =
-    "https://geo.statcan.gc.ca/geo_wa/rest/services/2021/Cartographic_boundary_files/MapServer";
 
 struct Layer {
     key: &'static str,
-    id: u8,
+    id: u32,
     fields: &'static str,
     name: &'static str,
     chunk: usize,
@@ -121,68 +118,17 @@ fn rings(f: &Value) -> Result<Vec<Vec<[f64; 2]>>, E> {
     Ok(out)
 }
 
-/// One cached chunk of features. A chunk the service keeps failing on (heavy geometry) is
-/// split in half until single features remain.
-fn chunk(dir: &Path, l: &Layer, c: &[i64], out: &mut Vec<Value>) -> Result<(), E> {
-    let p = dir.join(format!("{}-{}.json", c[0], c[c.len() - 1]));
-    let v = if p.exists() {
-        read(&p)?
-    } else {
-        let list: Vec<String> = c.iter().map(i64::to_string).collect();
-        let u = format!(
-            "{SVC}/{}/query?objectIds={}&outFields={}&returnGeometry=true&outSR=3347&maxAllowableOffset={}&f=json",
-            l.id,
-            list.join("%2C"),
-            l.fields,
-            l.t
-        );
-        match net::json(&u, 600) {
-            Ok(v) => {
-                if v["features"].as_array().map(Vec::len) != Some(c.len()) {
-                    return Err(format!("{} chunk {} returned a partial set", l.key, c[0]).into());
-                }
-                write(&p, &v)?;
-                eprintln!("geo {}: objects {}-{}", l.key, c[0], c[c.len() - 1]);
-                v
-            }
-            Err(e) if c.len() > 1 => {
-                eprintln!(
-                    "geo {}: splitting {}-{} after {e}",
-                    l.key,
-                    c[0],
-                    c[c.len() - 1]
-                );
-                let (a, b) = c.split_at(c.len() / 2);
-                chunk(dir, l, a, out)?;
-                return chunk(dir, l, b, out);
-            }
-            Err(e) => return Err(e),
-        }
-    };
-    out.extend(v["features"].as_array().cloned().unwrap_or_default());
-    Ok(())
-}
-
 /// Download (or reuse) the raw chunks of one layer; returns the features in OBJECTID order.
 fn fetch(root: &Path, l: &Layer) -> Result<Vec<Value>, E> {
-    let dir = root.join("data/raw/geo").join(l.key);
-    fs::create_dir_all(&dir)?;
-    let ids = net::json(
-        &format!("{SVC}/{}/query?where=1%3D1&returnIdsOnly=true&f=json", l.id),
-        120,
-    )?;
-    let mut o: Vec<i64> = ids["objectIds"]
-        .as_array()
-        .ok_or("no object ids")?
-        .iter()
-        .filter_map(Value::as_i64)
-        .collect();
-    o.sort_unstable();
-    let mut fs_ = Vec::new();
-    for c in o.chunks(l.chunk) {
-        chunk(&dir, l, c, &mut fs_)?;
-    }
-    Ok(fs_)
+    let t = l.t.to_string();
+    let p = [
+        ("outFields", l.fields),
+        ("returnGeometry", "true"),
+        ("outSR", "3347"),
+        ("maxAllowableOffset", t.as_str()),
+    ];
+    let d = root.join("data/raw/geo").join(l.key);
+    arcgis::features(&arcgis::pages(l.id, "1=1", &p, l.chunk, &d)?)
 }
 
 fn id(l: &Layer, a: &Value) -> String {
@@ -277,7 +223,7 @@ pub fn run(root: &Path, out: &Path) -> Result<(), E> {
             write(
                 out.join(format!("{name}.json")),
                 &json!({"layer": l.key, "q": q, "tolerance_m": l.t, "min_ring_m2": l.m,
-                    "source": format!("{SVC}/{}", l.id), "features": v}),
+                    "source": format!("{}/{}", arcgis::BOUNDARIES, l.id), "features": v}),
             )?;
         }
         eprintln!(
