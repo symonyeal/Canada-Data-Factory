@@ -161,7 +161,7 @@ fn main() -> Result<(), E> {
         .collect();
     let d = json!({"names": NAMES, "years": years, "sha256": ft.source["sha256"],
         "population": pop, "measures": measures, "sources": [ft.source, pt.source]});
-    let out = Path::new("flows.js");
+    let out = Path::new("site/flows.js");
     let part = out.with_extension("js.part");
     fs::write(
         &part,

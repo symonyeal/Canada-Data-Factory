@@ -112,10 +112,10 @@ time-lapse shows levels rising. Changes use fixed classes around zero.
 | Unit tests: parsing, flags, rounding rules, place ids, derivations, encoding | `cargo test --locked` |
 | Format and lints | `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` |
 | Offline build is byte-reproducible | the repository gate (`python gate.py` at the root) builds twice and compares the manifest, including every accepted file hash and semantic input |
-| Independent cell-by-cell comparison with the raw tables | `python qa/sources.py` (needs `data/raw/`) |
-| Browser: maps, scrubber, URL state, search, charts, downloads, theme, 390 px | `python qa/browser.py` |
+| Independent cell-by-cell comparison with the raw tables | `python tests/sources.py` (needs `data/raw/`) |
+| Browser: maps, scrubber, URL state, search, charts, downloads, theme, 390 px | `python tests/browser.py` |
 
-`qa/sources.py` shares no code with the Rust adapters. It compares every CMHC rent cell, every
+`tests/sources.py` shares no code with the Rust adapters. It compares every CMHC rent cell, every
 renter core-need percentage, the CPI rent and all-items series for Canada and the provinces, the
 Census renter burden for Canada, provinces and territories recomputed from counts, and all 110
 cells of the 2016–2021 comparison.

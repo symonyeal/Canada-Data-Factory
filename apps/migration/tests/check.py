@@ -7,7 +7,7 @@ from pathlib import Path
 import json
 from playwright.sync_api import sync_playwright
 
-root = Path(__file__).parent
+root = Path(__file__).resolve().parents[1] / "site"
 data = json.loads((root / "flows.js").read_text(encoding="utf-8").split("=", 1)[1].strip(";\n"))
 Q = data["measures"]
 assert len(data["years"]) == 26 and len(data["names"]) == 13

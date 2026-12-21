@@ -53,8 +53,8 @@ cargo run --release --locked -- build      # offline: derived series, headline f
 cargo run --release --locked -- fetch      # read the official tables (download any missing), then build
 cargo run --release --locked -- fetch-geo  # retrieve 2021 boundaries from Statistics Canada, then build
 cargo test --locked
-python qa/sources.py                       # independent cell-by-cell check against the raw tables
-python qa/browser.py                       # browser checks (pip install -r requirements-qa.txt)
+python tests/sources.py                    # independent cell-by-cell check against the raw tables
+python tests/browser.py                    # browser checks (pip install -r requirements-qa.txt)
 ```
 
 | Path | Holds |

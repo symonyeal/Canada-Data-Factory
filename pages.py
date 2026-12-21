@@ -1,7 +1,8 @@
-"""Assemble the three apps into the gh-pages branch and commit it; `git push origin gh-pages` publishes.
+"""Assemble the published apps into the gh-pages branch and commit it; `git push origin gh-pages` publishes.
 
-Pages serves the branch root: migration/, regions/ and rent/ (the rent site with its manifest and the one
-generation it names), and an index linking them. Run after `python gate.py`, which builds the rent data.
+Pages serves the branch root: one folder per app with a title in apps.py, copied from its site/ folder, and an
+index linking them. A site/data/manifest.json limits the data to the one generation it names. Run after
+`python gate.py`, which builds the rent data.
 """
 
 import json
@@ -9,13 +10,11 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from apps import APPS
+
 R = Path(__file__).resolve().parent
 W = R / "target/pages"
-APPS = {
-    "migration": ("Migration", "who moves between the 13 provinces and territories, 2000/01 to 2025/26."),
-    "regions": ("Regional profiles", "how a province, region, metro area or community compares with similar places."),
-    "rent": ("Renter cost burden", "where renters spend 30 % or more of income on shelter."),
-}
+PUBLISHED = {k: a for k, a in APPS.items() if a.title}
 
 
 def git(*a, cwd=R):
@@ -34,19 +33,17 @@ for p in W.iterdir():
     if p.name != ".git":
         shutil.rmtree(p) if p.is_dir() else p.unlink()
 
-m = W / "migration"
-m.mkdir()
-for f in ["index.html", "atlas.js", "atlas.css", "flows.js"]:
-    shutil.copy2(R / "apps/migration" / f, m / f)
-shutil.copytree(R / "apps/regions/site", W / "regions")
-rent = R / "apps/rent/site"
-shutil.copytree(rent, W / "rent", ignore=lambda d, _: ["data"] if Path(d) == rent else [])
-g = json.loads((rent / "data/manifest.json").read_text(encoding="utf-8"))["generation"]
-(W / "rent/data").mkdir()
-shutil.copy2(rent / "data/manifest.json", W / "rent/data/manifest.json")
-shutil.copytree(rent / "data/generations" / g, W / "rent/data/generations" / g)
+for k in PUBLISHED:
+    site = R / "apps" / k / "site"
+    m = site / "data/manifest.json"
+    # From a data/ folder with a manifest, only the manifest and its generation: no other generation or stage.
+    keep = lambda d, n, m=m: [x for x in n if x != m.name] if m.exists() and Path(d) == m.parent else []
+    shutil.copytree(site, W / k, ignore=keep)
+    if m.exists():
+        g = json.loads(m.read_text(encoding="utf-8"))["generation"]
+        shutil.copytree(m.parent / "generations" / g, W / k / "data/generations" / g)
 
-items = "\n".join(f'<li><a href="{k}/">{t}</a>: {d}</li>' for k, (t, d) in APPS.items())
+items = "\n".join(f'<li><a href="{k}/">{a.title}</a>: {a.about}</li>' for k, a in PUBLISHED.items())
 (W / "index.html").write_text(
     f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

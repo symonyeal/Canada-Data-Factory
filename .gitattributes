@@ -1,8 +1,8 @@
 * text=auto eol=lf
-tests/fixtures/** -text
+apps/library/tests/fixtures/** -text
 apps/regions/tests/fixtures/** -text
 apps/regions/site/data/*.js linguist-generated=true
 apps/rent/site/vendor/** linguist-vendored -whitespace
 apps/rent/data/processed/** linguist-generated
 apps/regions/site/boundaries/** linguist-generated
-apps/migration/flows.js linguist-generated
+apps/migration/site/flows.js linguist-generated

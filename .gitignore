@@ -19,5 +19,5 @@ apps/rent/data/interim/
 apps/rent/data/.writer.lock
 apps/rent/data/processed/.staging-*
 apps/rent/site/data/
-apps/rent/qa/*.png
-apps/rent/qa/browser.json
+apps/rent/tests/*.png
+apps/rent/tests/browser.json
