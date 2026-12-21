@@ -146,5 +146,5 @@ Processed and exported datasets use immutable generation directories plus one ma
 writer holds an operating-system lease for the entire command; a crash releases the lease. Failed
 writes leave the previous pointer intact. The manifest inventories all accepted artifacts, including
 geometry and province metadata, and hashes all semantic inputs. Reproducibility checks compare this
-complete accepted inventory; retained staging directories are outside the accepted dataset. Pages runs
-formatting, lints, tests and the repeated offline build before uploading the resulting site.
+complete accepted inventory; retained staging directories are outside the accepted dataset. The local
+gate runs formatting, lints, tests and the repeated offline build before every push.

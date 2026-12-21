@@ -60,6 +60,9 @@ fn code_hash() -> String {
         include_str!("../../../crates/statcan/src/cache.rs"),
         include_str!("../../../crates/statcan/src/net.rs"),
         include_str!("../Cargo.toml"),
+        include_str!("../../../Cargo.toml"),
+        include_str!("../../../crates/statcan/Cargo.toml"),
+        include_str!("../../../rust-toolchain.toml"),
         include_str!("../../../crates/statcan/src/lib.rs"),
         include_str!("../../../Cargo.lock"),
     ] {

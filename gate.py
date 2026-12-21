@@ -29,6 +29,8 @@ if Path("apps/migration/data/raw").is_dir():
         ("apps/migration", ["cargo", "run", "--locked", "--release", "-p", "migration"]),
         (".", ["git", "diff", "--exit-code", "--", "apps/migration/flows.js"]),
     ]
+else:
+    print("gate: migration rebuild skipped, apps/migration/data/raw is absent", flush=True)
 
 for cwd, s in STEPS:
     print("gate:", cwd, " ".join(s[:10]), flush=True)

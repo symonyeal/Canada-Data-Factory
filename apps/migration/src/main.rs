@@ -99,7 +99,11 @@ fn population(t: &mut Table) -> Result<BTreeMap<i32, [u64; N]>, E> {
         };
         if (Y0..=Y1).contains(&y) {
             let (x, _) = r.value()?;
-            out.entry(y).or_insert([None; N])[i] = x.map(|x| x as u64);
+            let q = &mut out.entry(y).or_insert([None; N])[i];
+            if q.is_some() {
+                return Err(format!("duplicate July 1 population for {y}, {}", NAMES[i]).into());
+            }
+            *q = x.map(|x| x as u64);
         }
         Ok(())
     })?;
@@ -172,17 +176,29 @@ fn main() -> Result<(), E> {
 mod tests {
     use super::*;
 
+    /// Hand-computed fixture: routes 0→1 and 2→3 of 10 persons each, population 1000 everywhere.
     #[test]
-    fn measures_balance_and_rank() {
+    fn measures_fixture() {
         let m: Matrix = std::array::from_fn(|i| {
-            std::array::from_fn(|j| (i != j).then_some((i * N + j) as u64))
+            std::array::from_fn(|j| {
+                (i != j).then_some(if (i, j) == (0, 1) || (i, j) == (2, 3) {
+                    10
+                } else {
+                    0
+                })
+            })
         });
         let d = measures(&m, &[1000; N]);
-        let net: Vec<i64> = serde_json::from_value(d["net"].clone()).unwrap();
-        assert_eq!(net.iter().sum::<i64>(), 0);
-        // Departures from i grow with i faster than arrivals, so region 0 ranks first.
-        assert_eq!(d["rank"][0], 1);
-        assert_eq!(d["rank"][N - 1], N);
-        assert_eq!(d["median"], d["rate"][N / 2]);
+        let mut net = [0i64; N];
+        (net[0], net[1], net[2], net[3]) = (-10, 10, -10, 10);
+        let mut rank = [3usize; N];
+        (rank[0], rank[1], rank[2], rank[3]) = (12, 1, 12, 1);
+        assert_eq!(d["arr"], json!([0, 10, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+        assert_eq!(d["dep"], json!([10, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+        assert_eq!(d["net"], json!(net));
+        assert_eq!(d["rate"], json!(net.map(|x| x as f64)));
+        // Ties share the better rank.
+        assert_eq!(d["rank"], json!(rank));
+        assert_eq!(d["median"], 0.0);
     }
 }

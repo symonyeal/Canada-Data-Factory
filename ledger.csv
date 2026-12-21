@@ -209,7 +209,7 @@ statcan,sc_search_cubes,merged,canada call wds getAllCubesListLite,,local filter
 statcan,sc_get_cube_metadata,supported,canada call wds getCubeMetadata,live_check.py,
 statcan,sc_get_code_sets,merged,canada call wds getCodeSets,,
 statcan,sc_get_series_info_by_vector,merged,canada call wds getSeriesInfoFromVector,,
-statcan,sc_get_series_info_by_coord,merged,canada call wds getSeriesInfoFromCubePidCoord,,used by refresh.py population(); no offline test
+statcan,sc_get_series_info_by_coord,merged,canada call wds getSeriesInfoFromCubePidCoord,,no caller since 2026-12-20: the migration build reads the full table 17-10-0009; no offline test
 statcan,sc_get_data_by_vector,supported,Vectors / Series statcan.vector,test_wds_values_are_requantized_exactly_and_suppression_kept; live_check.py,
 statcan,sc_get_data_by_coord,merged,canada call wds getDataFromCubePidCoordAndLatestNPeriods,,
 statcan,sc_get_data_by_date_range,supported,"Vectors(ids, start, end)",live_check.py,

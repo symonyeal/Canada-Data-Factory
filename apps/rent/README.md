@@ -83,4 +83,4 @@ Build output:
 - The writer lease prevents overlapping commands in one root.
 - Atomic visibility is provided; power-loss durability is not claimed.
 
-The registered 30-county US forecasting study that this repository held until October 2026 is preserved at the git tag [`us-county-study`](https://github.com/symonyeal/Renter-Cost-Burden/tree/us-county-study).
+The registered 30-county US forecasting study that this repository held until October 2026 is preserved at the git tag [`us-county-study`](https://github.com/symonyeal/Canada-Data-Factory/tree/rent/us-county-study) (`rent/us-county-study` in this repository).
