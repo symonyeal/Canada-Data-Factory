@@ -2,48 +2,25 @@
 //! Legend: r repository root; p path; t table; g registry; o observations; s source records;
 //! k reconciliation rows; d delivered JSON.
 mod atlas;
-mod cache;
 mod census;
 mod compute;
 mod dataset;
 mod generation;
 mod geo;
 mod history;
-mod net;
 mod place;
 mod sources;
-mod statcan;
-#[cfg(test)]
-mod tests;
 
 use serde_json::{Value, json};
+use statcan::{E, read, write};
 use std::{
-    error::Error,
     fs,
     path::{Path, PathBuf},
 };
 
-pub type E = Box<dyn Error>;
-
-pub fn read(p: impl AsRef<Path>) -> Result<Value, E> {
-    Ok(serde_json::from_slice(&fs::read(p)?)?)
-}
-
-/// Write JSON through a temporary file, so a failed run leaves the accepted artifact intact.
-pub fn write(p: impl AsRef<Path>, d: &Value) -> Result<(), E> {
-    let p = p.as_ref();
-    if let Some(d) = p.parent() {
-        fs::create_dir_all(d)?;
-    }
-    let t = p.with_extension("json.pending");
-    fs::write(&t, serde_json::to_vec(d)?)?;
-    fs::rename(t, p)?;
-    Ok(())
-}
-
 /// Open official table `id`, recording its source in `s`.
 fn open(r: &Path, id: &str, s: &mut Vec<Value>) -> Result<statcan::Table, E> {
-    let t = statcan::Table::open(r, id)?;
+    let t = statcan::Table::open(&r.join("data/raw/canada"), id)?;
     s.push(t.source.clone());
     Ok(t)
 }

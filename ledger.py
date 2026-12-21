@@ -48,7 +48,7 @@ RULES = {
     "sc_get_data_by_date_range": ("supported", "Vectors(ids, start, end)", LIVE, ""),
     "sc_fetch_vectors_to_store": ("supported", "Session.fetch(Vectors(...))", LIVE, "stored as Parquet partitions"),
     "sc_get_cube_metadata": ("supported", "canada call wds getCubeMetadata", LIVE, ""),
-    "sc_get_series_info_by_coord": ("merged", "canada call wds getSeriesInfoFromCubePidCoord", "", "used by refresh.py population(); no offline test"),
+    "sc_get_series_info_by_coord": ("merged", "canada call wds getSeriesInfoFromCubePidCoord", "", "no caller since 2026-12-20: the migration build reads the full table 17-10-0009; no offline test"),
     "sc_get_bulk_vector_data": ("merged", "canada call wds getBulkVectorDataByRange", "", ""),
     "sc_get_series_info_by_vector": ("merged", "canada call wds getSeriesInfoFromVector", "", ""),
     "sc_get_data_by_coord": ("merged", "canada call wds getDataFromCubePidCoordAndLatestNPeriods", "", ""),

@@ -1,6 +1,6 @@
 //! Statistics Canada full-table CSV downloads: cache, provenance and row access.
 //! Legend: t table id (8 digits); z ZIP archive; h header index; r CSV record; s status flag;
-//! q geography quality attributes from the metadata file, keyed by DGUID.
+//! q geography quality attributes from the metadata file, keyed by DGUID; meta metadata file text.
 use crate::{E, cache};
 use serde_json::{Value, json};
 use std::{
@@ -14,6 +14,7 @@ pub struct Table {
     pub id: String,
     pub source: Value,
     pub quality: BTreeMap<String, Value>,
+    pub meta: String,
     z: zip::ZipArchive<File>,
 }
 
@@ -101,9 +102,8 @@ fn metadata(b: &[u8]) -> Result<(String, BTreeMap<String, Value>), E> {
 }
 
 impl Table {
-    /// Open the cached ZIP for `t`, downloading it first when absent.
-    pub fn open(root: &Path, t: &str) -> Result<Table, E> {
-        let dir = root.join("data/raw/canada");
+    /// Open the cached ZIP for `t` in `dir`, downloading it first when absent.
+    pub fn open(dir: &Path, t: &str) -> Result<Table, E> {
         let p = dir.join(format!("{t}-eng.zip"));
         let url = format!("https://www150.statcan.gc.ca/n1/tbl/csv/{t}-eng.zip");
         let provenance = cache::source(&p, &url, 600, |b| {
@@ -125,6 +125,9 @@ impl Table {
             id: t.to_owned(),
             source,
             quality,
+            meta: String::from_utf8_lossy(&m)
+                .trim_start_matches('\u{feff}')
+                .to_owned(),
             z,
         })
     }

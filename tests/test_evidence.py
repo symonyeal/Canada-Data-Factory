@@ -1,12 +1,9 @@
 import json
-import random
 
 import httpx
-import numpy as np
 import pytest
 
 from canada_data import Recall
-from canada_data.graph import Incidence
 from canada_data.health import affected_products, authorization, lots, notice_id, scope_assertions
 from conftest import FIX
 
@@ -100,22 +97,3 @@ def test_hub_is_reported_and_not_expanded(make_session):
     assert blocked == {"recall:HUB"} and len(out) == 2  # din:0's own two assertions, no expansion through the hub
     out, _ = s.graph.trace("recall:HUB", ["scope"], depth=1, max_degree=10)
     assert len(out) == 30  # the start entity is always expanded
-
-
-def test_incidence_two_hop_matches_sql(make_session):
-    s = make_session()
-    rng = random.Random(7)
-    ev = {"blob": "x", "url": "u", "locator": "l", "retrieved_at": 0, "method": "m"}
-    for i in range(300):
-        s.graph.assert_("scope", f"k{i}", [("notice", f"recall:{rng.randrange(40)}"), ("product", f"din:{rng.randrange(60)}"),
-                                           ("lot", f"lot:{rng.randrange(80)}")], {}, ev)
-    rows = s.store.q("select a.rowid, p.entity, p.role from participant p join assertion a on a.version=p.version")
-    ents = {e: i for i, e in enumerate(sorted({r[1] for r in rows}))}
-    inc = Incidence(np.array([r[0] - 1 for r in rows]), np.array([ents[r[1]] for r in rows]),
-                    np.array([("notice", "product", "lot").index(r[2]) for r in rows], np.uint8), len(ents))
-    rid = {v: r for r, v in s.store.q("select rowid, version from assertion")}
-    for e in ["din:3", "recall:5", "lot:11"]:
-        sql = {rid[a["version"]] - 1 for a in s.graph.trace(e, ["scope"], depth=2)[0]}
-        assert set(inc.two_hop_edges(ents[e]).tolist()) == sql
-    E, V, M = len(inc.edge_ptr) - 1, len(ents), len(rows)
-    assert inc.nbytes == 8 * (E + V + 2) + 9 * M

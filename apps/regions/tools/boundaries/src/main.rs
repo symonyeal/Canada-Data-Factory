@@ -140,14 +140,15 @@ fn text(p: &Map<String, Value>, k: &str) -> String {
         v => v.to_string(),
     }
 }
+/// Properties in key order, whether or not serde_json preserves insertion order (the workspace enables it).
 fn pick(p: &Map<String, Value>, name: &str, keys: &[&str]) -> Value {
-    let mut o = Map::new();
-    o.insert("DGUID".into(), json!(text(p, "DGUID")));
-    o.insert("name".into(), json!(text(p, name)));
+    let mut o = std::collections::BTreeMap::new();
+    o.insert("DGUID".to_string(), json!(text(p, "DGUID")));
+    o.insert("name".to_string(), json!(text(p, name)));
     for k in keys {
-        o.insert((*k).into(), json!(text(p, k)));
+        o.insert((*k).to_string(), json!(text(p, k)));
     }
-    Value::Object(o)
+    Value::Object(o.into_iter().collect())
 }
 
 /// Area of a closed ring in km², in the sinusoidal projection (x = λ cos φ, y = φ; equal-area, so areas add);

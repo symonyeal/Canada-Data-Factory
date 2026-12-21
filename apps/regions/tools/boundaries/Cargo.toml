@@ -6,8 +6,6 @@ description = "Builds the site's 2021 Census boundary files: shared-arc topology
 publish = false
 
 [dependencies]
-serde_json = "1"
-ureq = "2"
+serde_json.workspace = true
+ureq.workspace = true
 
-[profile.release]
-debug = false

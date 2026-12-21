@@ -1,0 +1,14 @@
+[package]
+name = "statcan"
+version = "0.1.0"
+edition = "2024"
+description = "Statistics Canada retrieval: HTTP with retries, a validated download cache and full-table CSV access"
+publish = false
+
+[dependencies]
+serde_json.workspace = true
+csv.workspace = true
+reqwest.workspace = true
+zip.workspace = true
+sha2.workspace = true
+chrono.workspace = true

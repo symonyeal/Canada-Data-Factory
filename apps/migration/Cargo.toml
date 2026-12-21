@@ -1,0 +1,10 @@
+[package]
+name = "migration"
+version = "0.1.0"
+edition = "2024"
+description = "Builds the migration dashboard's data from Statistics Canada tables 17-10-0022 and 17-10-0009"
+publish = false
+
+[dependencies]
+statcan.workspace = true
+serde_json.workspace = true

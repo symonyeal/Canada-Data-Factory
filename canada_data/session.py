@@ -382,7 +382,7 @@ class Session:
         for ds, p in self.store.q("select dataset, path from partition order by id"):
             parts.setdefault(ds, []).append((self.store.root / p).as_posix())
         selects = [f"select '{ds}' as dataset, * from read_parquet({ps!r})" for ds, ps in parts.items()] or [
-            "select null::varchar dataset, null::varchar series, null::varchar ref_date, null::varchar value, "
+            "select null::varchar dataset, null::varchar series, null::varchar ref_date, null::varchar \"value\", "
             "null::varchar status where false"]
         # every stored partition, including superseded values; Session.fetch returns the latest per key
         con.execute("create view observations as " + " union all by name ".join(selects))

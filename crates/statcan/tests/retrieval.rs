@@ -1,5 +1,5 @@
 //! Retrieval contracts exercised against a local HTTP server; no official-source dependency.
-use crate::{cache, net};
+use statcan::{cache, net};
 use std::{
     fs,
     io::{BufRead, BufReader, Write},

@@ -5,10 +5,11 @@
 //! Kept apart from the detailed 2021 counts: the release is earlier and published to one
 //! decimal, so its 2021 values can differ from a count reconstruction. Never spliced.
 use crate::{
-    E, cache,
+    E,
     place::{Obs, PROVINCES, Registry},
 };
 use serde_json::{Value, json};
+use statcan::cache;
 use std::{collections::BTreeSet, fs, path::Path};
 
 const ID: &str = "census-comparison-2016-2021";

@@ -65,9 +65,9 @@ python -m http.server 8772 --directory site
 
 ```text
 node --test tests/*.test.js   # includes the golden tests on the recorded responses in tests/fixtures
-cargo test --release --manifest-path tools/boundaries/Cargo.toml
-cargo fmt --check --manifest-path tools/boundaries/Cargo.toml
-cargo clippy --release --all-targets --manifest-path tools/boundaries/Cargo.toml -- -D warnings
+cargo test --release -p boundaries
+cargo fmt --check -p boundaries
+cargo clippy --release --all-targets -p boundaries -- -D warnings
 npm install
 node tests/browser/workflows.mjs http://localhost:8772/ <evidence-folder>/workflows.json
 node tests/browser/visuals.mjs http://localhost:8772/ <evidence-folder>/visuals.json
@@ -76,7 +76,7 @@ node tests/browser/regressions.mjs http://localhost:8772/ <evidence-folder>/regr
 ```
 
 - The browser checks use `playwright-core` with an installed Chromium-based browser; set `BROWSER` to its path if it is not Edge at the default Windows location.
-- GitHub Actions publishes `site/` to GitHub Pages on changes to main.
+- The published page is the last GitHub Pages deploy of the archived Canada-Regional-Profiles repository; Actions is off.
 
 ## Boundary files
 
@@ -84,7 +84,7 @@ node tests/browser/regressions.mjs http://localhost:8772/ <evidence-folder>/regr
 - `tools/boundaries` builds them (Rust, cargo):
 
 ```text
-cargo run --release --manifest-path tools/boundaries/Cargo.toml -- <cache-dir> site/boundaries
+cargo run --release -p boundaries -- <cache-dir> site/boundaries
 ```
 
 - It pages through the 2021 cartographic boundary service into `<cache-dir>` (resumable; about 150 MB), joins neighbouring subdivisions into shared arcs, forms divisions and provinces as their unions, removes islands and holes under 0.5 km² (25 km² on the Canada map) and simplifies each arc once (Visvalingam–Whyatt), so neighbours keep identical borders.
@@ -92,7 +92,7 @@ cargo run --release --manifest-path tools/boundaries/Cargo.toml -- <cache-dir> s
 - `neighbours-<pr>.json` lists, for each subdivision and division, the areas that share an arc with it in the committed files. Rebuild it after the boundary files:
 
 ```text
-cargo run --release --manifest-path tools/boundaries/Cargo.toml --bin neighbours -- site/boundaries
+cargo run --release -p boundaries --bin neighbours -- site/boundaries
 ```
 
 ## Further documents

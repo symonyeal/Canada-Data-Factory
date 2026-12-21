@@ -2,8 +2,8 @@
 //! Legend: l layer; o OBJECTID; f feature; g ring; p point (x, y metres, EPSG:3347 Statistics
 //! Canada Lambert); t server generalization tolerance (m); q output quantum (m); a ring area
 //! (m², signed); m minimum kept ring area; c label point; d delta-encoded ring; pr province code.
-use crate::{E, net, read, write};
 use serde_json::{Value, json};
+use statcan::{E, net, read, write};
 use std::{collections::BTreeMap, fs, path::Path};
 
 const SVC: &str =

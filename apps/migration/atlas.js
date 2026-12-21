@@ -5,15 +5,12 @@ const positions = [[74,67],[222,74],[380,50],[56,238],[153,281],[245,292],
   [330,255],[425,330],[515,197],[604,297],[669,253],[698,345],[690,109]];
 const num = x => x.toLocaleString("en-CA");
 const sum = xs => xs.reduce((s,x)=>s+x,0);
+// Observed measures (arrivals, departures, net, rate, rank, median) come from flows.js, computed by
+// src/main.rs; the page computes only what depends on the selection: route contributions and the lab.
 const net = (m,i) => sum(m.map(row=>row[i])) - sum(m[i]);
-// Same formulas as canada_data/analytics.py; gate.py checks the rendered numbers against it.
-const arrOf = (m,i) => sum(m.map(row=>row[i]));
-const depOf = (m,i) => sum(m[i]);
-const rateOf = (m,y,i) => 1000*net(m,i)/atlas.population[y][i];
 const rnd = x => Math.sign(x)*Math.round(Math.abs(x)); // half away from zero, symmetric for both ends of a route
 const fixed = (x,d=1) => x===null?"n/a":(x>0?"+":"")+x.toLocaleString("en-CA",{minimumFractionDigits:d,maximumFractionDigits:d});
 const pct = (now,base) => base?100*(now-base)/base:null;
-const median = xs => {const s=xs.slice().sort((p,q)=>p-q),k=s.length>>1;return s.length%2?s[k]:(s[k-1]+s[k])/2};
 const labels = atlas.names;
 let timer, exportRows, labRows;
 for(const id of ["region","peer"]){
@@ -62,7 +59,7 @@ function network(m,a,inbound,ranked){
   });
 }
 function historyChart(a,b,y){
-  const series=[a,b].map(i=>Object.values(atlas.years).map(m=>net(m,i)));
+  const series=[a,b].map(i=>Object.values(atlas.measures).map(q=>q.net[i]));
   const hi=Math.max(0,...series.flat()),lo=Math.min(0,...series.flat());
   const x=i=>54+11.6*i, py=n=>12+112*(hi-n)/(hi-lo||1);
   let s='<g font-size="10" fill="#506676">';
@@ -86,7 +83,7 @@ function table(rows){
   }).join("")+"</tr>").join("");
 }
 function render(changed){
-  const y=+el("year").value,m=atlas.years[y],incoming=el("direction").selectedIndex===0;
+  const y=+el("year").value,m=atlas.years[y],q=atlas.measures[y],incoming=el("direction").selectedIndex===0;
   if(el("region").value===el("peer").value){
     el(changed==="peer"?"region":"peer").value=(+el("region").value+1)%13;
   }
@@ -100,24 +97,22 @@ function render(changed){
   el("quality").textContent=y===2025?"Preliminary estimates based on Canada child benefit data. Earlier periods use tax data.":"Final estimates based on tax data. The last period on the chart is preliminary.";
   el("compare").textContent=labels[a]+" and "+labels[b];
   const metrics=[["People",codes[a],codes[b],"Gap"]];
-  for(const [name,fn] of [["Arrivals",i=>arrOf(m,i)],["Departures",i=>depOf(m,i)],["Net",i=>net(m,i)]]){
-    metrics.push([name,fn(a),fn(b),fn(a)-fn(b)]);
+  for(const [name,k] of [["Arrivals","arr"],["Departures","dep"],["Net","net"]]){
+    metrics.push([name,q[k][a],q[k][b],q[k][a]-q[k][b]]);
   }
-  const rates=labels.map((_,i)=>rateOf(m,y,i));
-  const rank=i=>1+rates.filter(r=>r>rates[i]).length;
-  metrics.push(["Net per 1,000",fixed(rates[a]),fixed(rates[b]),fixed(rates[a]-rates[b])]);
-  metrics.push(["Rank of 13",String(rank(a)),String(rank(b)),fixed(rank(a)-rank(b),0)]);
+  metrics.push(["Net per 1,000",fixed(q.rate[a]),fixed(q.rate[b]),fixed(q.rate[a]-q.rate[b])]);
+  metrics.push(["Rank of 13",String(q.rank[a]),String(q.rank[b]),fixed(q.rank[a]-q.rank[b],0)]);
   el("metrics").innerHTML=table(metrics);
-  el("median").textContent="Median net rate across all 13 regions: "+fixed(median(rates))+" per 1,000. Rank 1 has the highest rate.";
-  const base=+el("baseline").value,mb=atlas.years[base];
+  el("median").textContent="Median net rate across all 13 regions: "+fixed(q.median)+" per 1,000. Rank 1 has the highest rate.";
+  const base=+el("baseline").value,mb=atlas.years[base],qb=atlas.measures[base];
   const bp=base+"/"+String(base+1).slice(-2);
   el("changeHead").textContent="Change since "+bp;
   const changes=[["Since "+bp,codes[a]+" people",codes[a]+" %",codes[b]+" people",codes[b]+" %"]];
-  for(const [name,fn] of [["Arrivals",arrOf],["Departures",depOf],["Net",net]]){
+  for(const [name,k] of [["Arrivals","arr"],["Departures","dep"],["Net","net"]]){
     const row=[name];
     for(const i of [a,b]){
-      row.push(fixed(fn(m,i)-fn(mb,i),0));
-      row.push(name==="Net"?"n/a":(p=>p===null?"n/a":fixed(p)+"%")(pct(fn(m,i),fn(mb,i))));
+      row.push(fixed(q[k][i]-qb[k][i],0));
+      row.push(k==="net"?"n/a":(p=>p===null?"n/a":fixed(p)+"%")(pct(q[k][i],qb[k][i])));
     }
     changes.push(row);
   }
@@ -139,7 +134,7 @@ function contributions(m,mb,a,y,base){
   // c_j = change in (arrivals from j - departures to j); sum_j c_j = change in net(a)
   const c=labels.map((_,j)=>j===a?null:(m[j][a]-m[a][j])-(mb[j][a]-mb[a][j]));
   const rows=c.map((v,j)=>[j,v]).filter(([j])=>j!==a).sort((p,q)=>Math.abs(q[1])-Math.abs(p[1]));
-  const total=sum(rows.map(r=>r[1])),delta=net(m,a)-net(mb,a);
+  const total=sum(rows.map(r=>r[1])),delta=atlas.measures[y].net[a]-atlas.measures[base].net[a];
   const p=y=>y+"/"+String(y+1).slice(-2);
   el("contribHead").textContent="Why "+codes[a]+"'s net migration changed from "+p(base)+" to "+p(y);
   el("contribNote").textContent="Net change "+fixed(delta,0)+" people. Route contributions sum to "+fixed(total,0)+
@@ -165,8 +160,9 @@ function lab(m,a,b,period){
   const gross=M=>sum(M.map(r=>sum(r.filter(x=>x!==null))));
   const national=sum(labels.map((_,i)=>net(h,i)));
   labRows=[["Region "+period,"Observed net","Hypothetical net","Difference"]];
-  for(const i of [...new Set([a,b])])labRows.push([labels[i],net(m,i),rnd(net(h,i)),rnd(net(h,i)-net(m,i))]);
-  labRows.push(["All 13 regions",sum(labels.map((_,i)=>net(m,i))),rnd(national),0]);
+  const q=atlas.measures[el("year").value];
+  for(const i of [...new Set([a,b])])labRows.push([labels[i],q.net[i],rnd(net(h,i)),rnd(net(h,i)-q.net[i])]);
+  labRows.push(["All 13 regions",sum(q.net),rnd(national),0]);
   labRows.push(["Gross moves",gross(m),rnd(gross(h)),rnd(gross(h)-gross(m))]);
   el("lab").innerHTML=table(labRows);
   el("labNote").textContent=sel.length+" route"+(sel.length>1?"s":"")+" reduced by "+Math.round(100*f)+

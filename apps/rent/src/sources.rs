@@ -4,8 +4,8 @@
 use crate::{
     E,
     place::{Obs, Registry},
-    statcan::{Row, Table},
 };
+use statcan::{Row, Table};
 use std::collections::BTreeMap;
 
 /// Place id and geography vintage.

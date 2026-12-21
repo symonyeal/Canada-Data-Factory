@@ -53,14 +53,15 @@ fn code_hash() -> String {
         include_str!("place.rs"),
         include_str!("generation.rs"),
         include_str!("sources.rs"),
-        include_str!("statcan.rs"),
+        include_str!("../../../crates/statcan/src/table.rs"),
         include_str!("census.rs"),
         include_str!("history.rs"),
         include_str!("geo.rs"),
-        include_str!("cache.rs"),
-        include_str!("net.rs"),
+        include_str!("../../../crates/statcan/src/cache.rs"),
+        include_str!("../../../crates/statcan/src/net.rs"),
         include_str!("../Cargo.toml"),
-        include_str!("../Cargo.lock"),
+        include_str!("../../../crates/statcan/src/lib.rs"),
+        include_str!("../../../Cargo.lock"),
     ] {
         h.update((s.len() as u64).to_le_bytes());
         h.update(s);

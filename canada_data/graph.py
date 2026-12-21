@@ -11,8 +11,6 @@ import hashlib
 import json
 import time
 
-import numpy as np
-
 RULE = "1"
 TYPES = {
     # type: {role: (min, max)}
@@ -100,7 +98,7 @@ class Graph:
 
         expand(entity, types) may load missing evidence before an entity is expanded. An entity other than start
         with more than max_degree current assertions is a hub: it is reported in `blocked` and not expanded
-        (bench/README.md: an unblocked hub made the SQLite two-hop query take 15 s at a million assertions).
+        (the 2026-12-16 layout benchmark: an unblocked hub made the SQLite two-hop query take 15 s at a million assertions).
         Returns (assertions, truncated) where truncated is True when limit stopped the walk; a hop is never split.
         """
         seen_v, seen_e, frontier, out = set(), {start}, [start], []
@@ -127,43 +125,3 @@ class Graph:
                 return out, True
             frontier = nxt
         return out, False
-
-
-class Incidence:
-    """Snapshot incidence arrays (CSR, both directions) for repeated traversal.
-
-    edge_ptr[e]..edge_ptr[e+1] index member/role of hyperedge e; vert_ptr[v]..vert_ptr[v+1] index vert_edges.
-    Memory with E edges, V vertices and M memberships: 8(E+1) + 8(V+1) + 4M + M + 4M bytes before dictionaries.
-    """
-
-    def __init__(self, edges, members, roles, n_vertices):
-        """edges : int array, hyperedge id per membership; members : int vertex ids; roles : uint8 role codes."""
-        order = np.lexsort((members, edges))
-        e, m = edges[order], members[order]
-        n_edges = int(e.max()) + 1 if e.size else 0
-        self.edge_ptr = np.zeros(n_edges + 1, np.int64)
-        np.cumsum(np.bincount(e, minlength=n_edges), out=self.edge_ptr[1:])
-        self.member = m.astype(np.int32)
-        self.role = roles[order].astype(np.uint8)
-        vo = np.argsort(m, kind="stable")
-        self.vert_ptr = np.zeros(n_vertices + 1, np.int64)
-        np.cumsum(np.bincount(m, minlength=n_vertices), out=self.vert_ptr[1:])
-        self.vert_edges = e[vo].astype(np.int32)
-
-    @property
-    def nbytes(self):
-        return sum(a.nbytes for a in (self.edge_ptr, self.member, self.role, self.vert_ptr, self.vert_edges))
-
-    def edges_of(self, v):
-        return self.vert_edges[self.vert_ptr[v]:self.vert_ptr[v + 1]]
-
-    def members_of(self, e):
-        return self.member[self.edge_ptr[e]:self.edge_ptr[e + 1]]
-
-    def two_hop_edges(self, v):
-        """Hyperedges within two hops of v: those touching v, then those touching any of their members."""
-        first = self.edges_of(v)
-        if not first.size:
-            return first
-        verts = np.unique(np.concatenate([self.members_of(e) for e in first]))
-        return np.unique(np.concatenate([self.edges_of(u) for u in verts]))

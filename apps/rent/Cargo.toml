@@ -6,14 +6,11 @@ description = "Canadian renter housing costs: official tables, derived series an
 publish = false
 
 [dependencies]
-serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
-csv = "1"
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls-native-roots"] }
-zip = { version = "2", default-features = false, features = ["deflate"] }
-sha2 = "0.10"
-chrono = { version = "0.4", default-features = false, features = ["clock"] }
-
-[profile.release]
-codegen-units = 1
-lto = "thin"
+statcan.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+csv.workspace = true
+reqwest.workspace = true
+zip.workspace = true
+sha2.workspace = true
+chrono.workspace = true

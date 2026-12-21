@@ -11,7 +11,7 @@ fn client(t: u64) -> Result<reqwest::blocking::Client, E> {
         .timeout(Duration::from_secs(t))
         // A kept-alive connection stays on one load-balanced node; a retry must reconnect.
         .pool_max_idle_per_host(0)
-        .user_agent("renter-cost-burden (+https://github.com/symonyeal/Renter-Cost-Burden)")
+        .user_agent("canada-data-factory (+https://github.com/symonyeal/Canada-Data-Factory)")
         .build()?)
 }
 

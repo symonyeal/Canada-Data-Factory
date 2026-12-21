@@ -1,3 +1,0 @@
-* text=auto eol=lf
-site/vendor/** linguist-vendored -whitespace
-data/processed/** linguist-generated

@@ -12,9 +12,9 @@
 use crate::{
     E,
     place::{Obs, Registry},
-    statcan::{Row, Table, number},
 };
 use serde_json::{Value, json};
+use statcan::{Row, Table, number};
 use std::collections::BTreeMap;
 
 /// Place id and the vintage of its code.
