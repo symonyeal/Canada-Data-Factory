@@ -1,6 +1,6 @@
 # Renter Cost Burden
 
-[Open the atlas](https://symonyeal.github.io/Renter-Cost-Burden/). Findings are on the site; this file covers the question, the measures and how to build it.
+[Open the atlas](https://symonyeal.github.io/Canada-Data-Factory/rent/). Findings are on the site; this file covers the question, the measures and how to build it.
 
 ## Problem
 

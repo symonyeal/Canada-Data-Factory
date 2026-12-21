@@ -4,11 +4,11 @@ Three dashboards about Canadian places, built from free public data, and the sha
 
 | App | Question it answers | Data | Built by |
 | --- | --- | --- | --- |
-| [Migration](apps/migration/README.md) | Who moves between the 13 provinces and territories, and how each region's balance changed since a chosen year | Statistics Canada 17-10-0022 and 17-10-0009, 2000/01 to 2025/26, shipped with the page | Rust (`apps/migration`) |
-| [Regional profiles](apps/regions/README.md) ([live](https://symonyeal.github.io/Canada-Regional-Profiles/)) | How a province, region, metro area or community compares with similar places on population, jobs, income and housing | Statistics Canada and OECD, queried by the page when a view opens | JavaScript; boundaries by Rust (`apps/regions/tools/boundaries`) |
-| [Renter cost burden](apps/rent/README.md) ([live](https://symonyeal.github.io/Renter-Cost-Burden/)) | Where renters spend 30 % or more of income on shelter, and how rents, vacancies and housing need differ | 12 Statistics Canada and CMHC tables, Census 2016 and 2021 | Rust (`apps/rent`) |
+| [Migration](apps/migration/README.md) ([live](https://symonyeal.github.io/Canada-Data-Factory/migration/)) | Who moves between the 13 provinces and territories, and how each region's balance changed since a chosen year | Statistics Canada 17-10-0022 and 17-10-0009, 2000/01 to 2025/26, shipped with the page | Rust (`apps/migration`) |
+| [Regional profiles](apps/regions/README.md) ([live](https://symonyeal.github.io/Canada-Data-Factory/regions/)) | How a province, region, metro area or community compares with similar places on population, jobs, income and housing | Statistics Canada and OECD, queried by the page when a view opens | JavaScript; boundaries by Rust (`apps/regions/tools/boundaries`) |
+| [Renter cost burden](apps/rent/README.md) ([live](https://symonyeal.github.io/Canada-Data-Factory/rent/)) | Where renters spend 30 % or more of income on shelter, and how rents, vacancies and housing need differ | 12 Statistics Canada and CMHC tables, Census 2016 and 2021 | Rust (`apps/rent`) |
 
-The live pages are the last deploys of the two repositories these apps came from, Canada-Regional-Profiles and Renter-Cost-Burden, now archived on GitHub with their full history imported here.
+The apps are served by GitHub Pages from the `gh-pages` branch, which `python pages.py` assembles from `main` (the rent site with only the data generation its manifest names); `git push origin gh-pages` publishes it. Regional profiles and renter cost burden came from their own repositories, whose full history and tags are imported here.
 
 ## Shared code
 

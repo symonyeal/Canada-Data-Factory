@@ -1,6 +1,6 @@
 # Canada Regional Profiles
 
-[Open the dashboard](https://symonyeal.github.io/Canada-Regional-Profiles/)
+[Open the dashboard](https://symonyeal.github.io/Canada-Data-Factory/regions/)
 
 ## Problem
 
@@ -76,7 +76,7 @@ node tests/browser/regressions.mjs http://localhost:8772/ <evidence-folder>/regr
 ```
 
 - The browser checks use `playwright-core` with an installed Chromium-based browser; set `BROWSER` to its path if it is not Edge at the default Windows location.
-- The published page is the last GitHub Pages deploy of the archived Canada-Regional-Profiles repository; Actions is off.
+- The published page is deployed by `python pages.py` at the repository root, which commits `site/` to the `gh-pages` branch; Actions is off.
 
 ## Boundary files
 

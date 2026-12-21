@@ -1,5 +1,7 @@
 # Migration between provinces and territories
 
+[Open the dashboard](https://symonyeal.github.io/Canada-Data-Factory/migration/)
+
 An offline dashboard of migration between Canada's 13 provinces and territories. Open [index.html](index.html) from a local checkout; it needs no network connection.
 
 - **Network and timeline.** Choose a focus region and a direction, then play or scrub through 26 annual periods, 2000/01 to 2025/26.
