@@ -117,8 +117,9 @@ pub fn run(root: &Path, r: &mut Registry) -> Result<(Value, Vec<Obs>), E> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Rejects missing and swapped year headers.
     #[test]
-    fn rejects_missing_and_swapped_year_headers() {
+    fn year_headers() {
         assert!(parse(b"fixture,1,2,3,4,5,6\n").is_err());
         assert!(parse(b",,,,,Renter households,\n,,,,,2021,2016\n").is_err());
     }

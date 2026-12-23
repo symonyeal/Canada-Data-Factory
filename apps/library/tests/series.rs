@@ -31,8 +31,9 @@ fn s(x: &[&str]) -> Vec<String> {
     x.iter().map(|x| x.to_string()).collect()
 }
 
+/// Recorded valet fixture parses to four exact cells.
 #[test]
-fn test_recorded_valet_fixture_parses_to_four_exact_cells() {
+fn test_valet() {
     let (mut rows, meta) = valet_parse(
         &std::fs::read(fix("valet_fx_2024-01-03_04.json")).unwrap(),
         &s(&["FXUSDCAD", "FXEURCAD"]),
@@ -66,8 +67,9 @@ fn test_cold_request_then_fresh_second_process_sends_nothing() {
     assert_eq!((f.count(), r2.decision.as_str()), (1, "local"));
 }
 
+/// Twenty concurrent callers cause one request.
 #[test]
-fn test_twenty_concurrent_callers_cause_one_request() {
+fn test_concurrent_fetch() {
     let (f, d) = (Fake::new(), tmp("twenty"));
     *f.delay.lock().unwrap() = 0.2;
     let s = session(&f, &d, "prefer_fresh");
@@ -82,8 +84,9 @@ fn test_twenty_concurrent_callers_cause_one_request() {
     assert_eq!(s.http().unwrap().retries.load(Relaxed), 0);
 }
 
+/// Two sessions on one store coordinate through the lease.
 #[test]
-fn test_two_sessions_on_one_store_coordinate_through_the_lease() {
+fn test_lease() {
     let (f, d) = (Fake::new(), tmp("lease"));
     *f.delay.lock().unwrap() = 0.2;
     let (a, b) = (
@@ -138,8 +141,9 @@ fn test_batch_merges_compatible_requests_and_projects_each() {
     assert_eq!(f.count(), 1);
 }
 
+/// Missing series fetched alone.
 #[test]
-fn test_missing_series_fetched_alone() {
+fn test_missing_series() {
     let (f, d) = (Fake::new(), tmp("missing"));
     let s = session(&f, &d, "prefer_fresh");
     s.fetch(&[fx(&["FXUSDCAD"], "2024-01-03", "2024-01-04")], None)
@@ -150,8 +154,9 @@ fn test_missing_series_fetched_alone() {
     assert_eq!(r.rows(), four());
 }
 
+/// Overlap fetches only the uncovered interval.
 #[test]
-fn test_overlap_fetches_only_the_uncovered_interval() {
+fn test_overlap() {
     let (f, d) = (Fake::new(), tmp("overlap"));
     let s = session(&f, &d, "prefer_fresh");
     s.fetch(&[fx(&["FXUSDCAD"], "2024-01-03", "2024-01-04")], None)
@@ -185,8 +190,9 @@ fn test_overlap_fetches_only_the_uncovered_interval() {
     );
 }
 
+/// Offline miss names the interval and sends nothing.
 #[test]
-fn test_offline_miss_names_the_interval_and_sends_nothing() {
+fn test_offline_miss() {
     let (f, d) = (Fake::new(), tmp("offline"));
     match session(&f, &d, "offline").fetch(&[fx(&["FXUSDCAD"], "2024-01-03", "2024-01-04")], None) {
         Err(Error::Incomplete(_, m)) => {
@@ -197,8 +203,9 @@ fn test_offline_miss_names_the_interval_and_sends_nothing() {
     assert_eq!(f.count(), 0);
 }
 
+/// Expired offline needs allow stale.
 #[test]
-fn test_expired_offline_needs_allow_stale() {
+fn test_allow_stale() {
     let (f, d) = (Fake::new(), tmp("stale"));
     let req = [fx(&["FXUSDCAD"], "2024-01-03", "2024-01-04")];
     session(&f, &d, "prefer_fresh").fetch(&req, None).unwrap();
@@ -246,8 +253,9 @@ fn test_pin_replay_and_revision() {
     );
 }
 
+/// Replay is offline and detects tampering.
 #[test]
-fn test_replay_is_offline_and_detects_tampering() {
+fn test_tampering() {
     let (f, d) = (Fake::new(), tmp("tamper"));
     let s = session(&f, &d, "prefer_fresh");
     s.pin(
@@ -278,8 +286,9 @@ fn test_replay_is_offline_and_detects_tampering() {
     assert!(matches!(off.replay("p"), Err(Error::Integrity(_))));
 }
 
+/// Interrupted write keeps previous state.
 #[test]
-fn test_interrupted_write_keeps_previous_state() {
+fn test_interrupted_write() {
     let (f, d) = (Fake::new(), tmp("interrupt"));
     let s = session(&f, &d, "prefer_fresh");
     s.fetch(&[fx(&["FXUSDCAD"], "2024-01-03", "2024-01-04")], None)
@@ -307,8 +316,9 @@ fn test_interrupted_write_keeps_previous_state() {
     assert!(s.store.gc().unwrap() > 0); // the orphaned file is collected
 }
 
+/// Invalid requests fail before io.
 #[test]
-fn test_invalid_requests_fail_before_io() {
+fn test_invalid_request() {
     let (f, d) = (Fake::new(), tmp("invalid"));
     let s = session(&f, &d, "prefer_fresh");
     for bad in [
@@ -336,8 +346,9 @@ fn test_explain_is_offline_and_shows_one_merged_request() {
     assert_eq!(f.count(), 0);
 }
 
+/// Csv export carries manifest.
 #[test]
-fn test_csv_export_carries_manifest() {
+fn test_csv() {
     let (f, d) = (Fake::new(), tmp("csv"));
     let s = session(&f, &d, "prefer_fresh");
     let r = s
@@ -387,8 +398,9 @@ fn test_wds_values_are_requantized_exactly_and_suppression_kept() {
     );
 }
 
+/// Recorded wds fixture parses.
 #[test]
-fn test_recorded_wds_fixture_parses() {
+fn test_wds() {
     let (rows, meta) = wds_parse(
         &std::fs::read(fix("wds_vector1_latest3.json")).unwrap(),
         &s(&["v1"]),
@@ -439,8 +451,9 @@ fn test_user_tables() {
     assert!(s.store.gc().unwrap() > 0);
 }
 
+/// Uncovered interval arithmetic.
 #[test]
-fn test_uncovered_interval_arithmetic() {
+fn test_uncovered_interval() {
     let d = |x: &str| date(x).unwrap();
     let have = [
         (d("2024-01-03"), d("2024-01-04")),
@@ -462,8 +475,9 @@ fn test_uncovered_interval_arithmetic() {
     );
 }
 
+/// Malformed source response commits nothing.
 #[test]
-fn test_malformed_source_response_commits_nothing() {
+fn test_malformed() {
     let (f, d) = (Fake::new(), tmp("malformed"));
     f.route("https://www.bankofcanada.ca/valet/observations/", |_| {
         ok_json(&json!({"seriesDetail": {"OTHER": {}}, "observations": []}))

@@ -192,8 +192,9 @@ pub fn build(r: &Path) -> Result<(), E> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Invalid offline input leaves accepted export unchanged.
     #[test]
-    fn invalid_offline_input_leaves_accepted_export_unchanged() {
+    fn offline_export() {
         let base = std::env::var_os("RENTER_TEST_ROOT")
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| "target/atlas-tests".into());

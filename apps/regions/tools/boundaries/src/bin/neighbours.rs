@@ -97,8 +97,9 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    /// Areas sharing an arc are neighbours in either direction.
     #[test]
-    fn areas_sharing_an_arc_are_neighbours_in_either_direction() {
+    fn arc_neighbours() {
         // A | B | C in a row: A and B share arc 1 (B uses it reversed), B and C share arc 3; A and C do not touch.
         let t = json!({"objects": {"areas": {"geometries": [
             {"type": "Polygon", "arcs": [[0, 1]], "properties": {"DGUID": "A"}},

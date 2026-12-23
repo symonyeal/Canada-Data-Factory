@@ -12,8 +12,9 @@ fn unavailable(r: canada_data::R<impl std::fmt::Debug>, needle: &str) {
     }
 }
 
+// Retry after 429 then success.
 #[test]
-fn test_retry_after_429_then_success() {
+fn test_retry_429() {
     let n = Arc::new(Mutex::new(0));
     let m = n.clone();
     let t = transport(
@@ -34,8 +35,9 @@ fn test_retry_after_429_then_success() {
     assert_eq!((t.retries.load(Relaxed), t.requests.load(Relaxed)), (2, 3));
 }
 
+/// 409 during statcan update exhausts to unavailable.
 #[test]
-fn test_409_during_statcan_update_exhausts_to_unavailable() {
+fn test_409_exhausts() {
     let t = transport(Handler(Box::new(|_| Ok(reply(409, b"", &[])))), 100 << 20);
     unavailable(
         t.get("https://www150.statcan.gc.ca/t1/wds/rest/getCubeMetadata"),
@@ -43,8 +45,9 @@ fn test_409_during_statcan_update_exhausts_to_unavailable() {
     );
 }
 
+/// Timeout and certificate failure are unavailable.
 #[test]
-fn test_timeout_and_certificate_failure_are_unavailable() {
+fn test_timeout_cert() {
     for e in [
         "operation timed out",
         "invalid peer certificate: UnknownIssuer",
@@ -54,8 +57,9 @@ fn test_timeout_and_certificate_failure_are_unavailable() {
     }
 }
 
+/// Unreviewed host and plain http are refused.
 #[test]
-fn test_unreviewed_host_and_plain_http_are_refused() {
+fn test_unreviewed_host() {
     let t = transport(Handler(Box::new(|_| Ok(reply(200, b"", &[])))), 100 << 20);
     for url in [
         "https://example.com/x",
@@ -66,8 +70,9 @@ fn test_unreviewed_host_and_plain_http_are_refused() {
     assert_eq!(t.requests.load(Relaxed), 0);
 }
 
+/// Redirect to unreviewed host is refused.
 #[test]
-fn test_redirect_to_unreviewed_host_is_refused() {
+fn test_redirect() {
     let t = transport(
         Handler(Box::new(|_| {
             Ok(reply(
@@ -84,8 +89,9 @@ fn test_redirect_to_unreviewed_host_is_refused() {
     );
 }
 
+/// Byte budget stops transfer.
 #[test]
-fn test_byte_budget_stops_transfer() {
+fn test_byte_budget() {
     let t = transport(
         Handler(Box::new(|_| Ok(reply(200, &[b'x'; 5000], &[])))),
         1000,
@@ -108,8 +114,9 @@ fn walk(
     protocols::paginate(&mut |u| Ok(json!(u)), "a", &parse, cap)
 }
 
+// Paginate detects repeated cursor and duplicate page.
 #[test]
-fn test_paginate_detects_repeated_cursor_and_duplicate_page() {
+fn test_pagination_cycles() {
     let e = walk(
         vec![("a", vec![1, 2], Some("b")), ("b", vec![3], Some("a"))],
         10_000,
@@ -134,8 +141,9 @@ fn test_paginate_detects_repeated_cursor_and_duplicate_page() {
     assert_eq!(walk(two(), 2).unwrap(), (vec![json!(1), json!(2)], false));
 }
 
+/// Arcgis and ckan paging urls.
 #[test]
-fn test_arcgis_and_ckan_paging_urls() {
+fn test_paging_urls() {
     let p = protocols::arcgis_parse(2);
     let u = protocols::arcgis_url(
         "https://x/arcgis/rest/services/a/FeatureServer/0",

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {lifetime} from '../site/js/ui.js';
 
-test('a tool generation cancels previous leases and deactivation cancels the current generation',()=>{
+// A tool generation cancels previous leases and deactivation cancels the current generation.
+test('tool generation',()=>{
   const owner=new EventTarget(),el={isConnected:true,closest:()=>owner};
   const life=lifetime(el),old=life.next();
   assert.equal(old(),true);

@@ -234,8 +234,9 @@ mod tests {
         )
     }
 
+    /// Malformed cells never enter a dataset.
     #[test]
-    fn malformed_cells_never_enter_a_dataset() {
+    fn malformed_cells() {
         let (p, o, m, s) = fixture();
         assert!(Dataset::new(p.clone(), o.clone(), &m, &s, true).is_ok());
         for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -5.0, 150.0] {
@@ -273,8 +274,9 @@ mod tests {
         }
     }
 
+    /// Metadata and references are contracts.
     #[test]
-    fn metadata_and_references_are_contracts() {
+    fn metadata_contracts() {
         let (p, o, m, s) = fixture();
         for field in ["unit", "universe", "min"] {
             let mut m = m.clone();
@@ -301,8 +303,9 @@ mod tests {
         assert!(Dataset::new(places, o, &m, &s, true).is_err());
     }
 
+    /// Negative changes follow their own range.
     #[test]
-    fn negative_changes_follow_their_own_range() {
+    fn negative_range() {
         let (p, mut o, mut m, s) = fixture();
         m["measures"][0]["format"] = json!("change");
         m["measures"][0]["min"] = json!(-100);

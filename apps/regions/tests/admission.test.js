@@ -12,7 +12,8 @@ const fixture=(areas=[CANADA],times=['2021'])=>({data:{structure:{dimensions:{se
 ],observation:[{id:'TIME_PERIOD',values:times.map(id=>({id}))}]}},dataSets:[{series:{'0:0:0:0':{observations:{0:[123]}}}}]}});
 const malformed=e=>e instanceof SourceError&&e.kind==='malformed';
 
-test('SDMX rejects malformed coordinates at the source boundary',()=>{
+// SDMX rejects malformed coordinates at the source boundary.
+test('malformed coordinates',()=>{
   for(const key of ['0:0:0','0:99:0:0','0:-1:0:0','0:0.5:0:0','0::0:0']){
     const m=fixture();m.data.dataSets[0].series={[key]:{observations:{0:[123]}}};
     assert.throws(()=>decodeSDMX(m),malformed,key);
@@ -21,21 +22,24 @@ test('SDMX rejects malformed coordinates at the source boundary',()=>{
   assert.throws(()=>decodeSDMX(m),malformed);
 });
 
-test('SDMX rejects repeated complete observation keys and preserves suppression',()=>{
+// SDMX rejects repeated complete observation keys and preserves suppression.
+test('repeated observation keys',()=>{
   const m=fixture();m.data.dataSets.push(structuredClone(m.data.dataSets[0]));
   assert.throws(()=>decodeSDMX(m),malformed);
   const x=fixture();x.data.dataSets[0].series['0:0:0:0'].observations[0]=['x'];
   assert.equal(decodeSDMX(x)[0].value,null);
 });
 
-test('malformed SDMX containers and attributes retain their source error classification',()=>{
+// Malformed SDMX containers and attributes retain their source error classification.
+test('malformed containers',()=>{
   for(const mutate of [m=>{m.data.dataSets=[null];},m=>{m.data.dataSets[0].series=[];},
     m=>{m.data.structure.attributes={series:{}};},m=>{m.data.dataSets[0].series['0:0:0:0'].observations=[];}]){
     const m=fixture();mutate(m);assert.throws(()=>decodeSDMX(m),malformed);
   }
 });
 
-test('a Profile owns one geography, one period and unique observation keys',()=>{
+// A Profile owns one geography, one period and unique observation keys.
+test('profile',()=>{
   const row=decodeSDMX(fixture())[0];
   assert.throws(()=>new Profile([row,{...row,time:'2020'}]),/period/i);
   assert.throws(()=>new Profile([row,{...row,area:MB}]),/geograph/i);
@@ -46,7 +50,8 @@ test('a Profile owns one geography, one period and unique observation keys',()=>
   assert.equal(p.value('1'),123);
 });
 
-test('Census admission rejects another requested geography and retry fetches again',async()=>{
+// Census admission rejects another requested geography and retry fetches again.
+test('census geography retry',async()=>{
   const real=globalThis.fetch;clearCache();let calls=0;
   globalThis.fetch=async()=>new Response(JSON.stringify(fixture(++calls===1?[MB]:[CANADA])));
   try {
@@ -56,7 +61,8 @@ test('Census admission rejects another requested geography and retry fetches aga
   } finally {globalThis.fetch=real;clearCache();}
 });
 
-test('a successful HTTP response with invalid SDMX is not a reusable cache entry',async()=>{
+// A successful HTTP response with invalid SDMX is not a reusable cache entry.
+test('invalid response not cached',async()=>{
   const real=globalThis.fetch;clearCache();let calls=0;
   globalThis.fetch=async()=>new Response(JSON.stringify(++calls===1?{}:fixture()));
   try {
@@ -66,14 +72,16 @@ test('a successful HTTP response with invalid SDMX is not a reusable cache entry
   } finally {globalThis.fetch=real;clearCache();}
 });
 
-test('Census admission rejects an unexpected period',async()=>{
+// Census admission rejects an unexpected period.
+test('unexpected period',async()=>{
   const real=globalThis.fetch;clearCache();
   globalThis.fetch=async()=>new Response(JSON.stringify(fixture([CANADA],['2020'])));
   try {await assert.rejects(census(CANADA),malformed);}
   finally {globalThis.fetch=real;clearCache();}
 });
 
-test('multi-area Census admits missing areas but rejects unsolicited areas',async()=>{
+// Multi-area Census admits missing areas but rejects unsolicited areas.
+test('multi-area census',async()=>{
   const real=globalThis.fetch;clearCache();
   globalThis.fetch=async()=>new Response(JSON.stringify(fixture([CANADA])));
   try {
@@ -84,7 +92,8 @@ test('multi-area Census admits missing areas but rejects unsolicited areas',asyn
   } finally {globalThis.fetch=real;clearCache();}
 });
 
-test('derived annual series retain both operands, their quality and transformation',async()=>{
+// Derived annual series retain both operands, their quality and transformation.
+test('derived',async()=>{
   const real=globalThis.fetch;clearCache();
   globalThis.fetch=async(url,opts)=>{
     let data;

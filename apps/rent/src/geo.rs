@@ -239,8 +239,9 @@ pub fn run(root: &Path, out: &Path) -> Result<(), E> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Square area label and encoding.
     #[test]
-    fn square_area_label_and_encoding() {
+    fn square() {
         let g = [
             [0.0, 0.0],
             [100.0, 0.0],

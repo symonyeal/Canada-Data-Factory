@@ -433,8 +433,9 @@ mod tests {
     fn pl(id: &str, pr: &str, level: &str) -> Place {
         serde_json::from_value(json!({"id": id, "name": id, "level": level, "pr": pr})).unwrap()
     }
+    /// Real rent uses the province cpi and never fills gaps.
     #[test]
-    fn real_rent_uses_the_province_cpi_and_never_fills_gaps() {
+    fn real_rent_cpi() {
         let p = [
             pl("m-1", "35", "metro"),
             pl("pr-35", "35", "province"),
@@ -463,8 +464,9 @@ mod tests {
             .collect();
         assert_eq!(ch, vec![2024, 2025]);
     }
+    /// Calculations retain flags and mark geography changes.
     #[test]
-    fn calculations_retain_flags_and_mark_geography_changes() {
+    fn change_lineage() {
         let p = [pl("m-1", "35", "metro")];
         let mut a = Obs::new("rent", "2br", "m-1", 2024, Some(1000.0), "survey");
         a.status = "D".into();
@@ -482,8 +484,9 @@ mod tests {
         assert_eq!(l.inputs[1].vintage, "2016");
         assert_eq!(l.inputs[0].source, "survey");
     }
+    /// Headline calculations return typed quantities.
     #[test]
-    fn headline_calculations_return_typed_quantities() {
+    fn headline_facts() {
         let p = [pl("can", "", "country")];
         let o = [
             Obs::new("cpi", "rent", "can", 2000, Some(100.0), "table"),
@@ -496,8 +499,9 @@ mod tests {
         assert!((f.rent_pct - 50.0).abs() < 1e-10);
         assert!((f.all_pct - 20.0).abs() < 1e-10);
     }
+    /// Median even and odd.
     #[test]
-    fn median_even_and_odd() {
+    fn median_even_odd() {
         assert_eq!(median(vec![3.0, 1.0, 2.0]), Some(2.0));
         assert_eq!(median(vec![4.0, 1.0, 2.0, 3.0]), Some(2.5));
         assert_eq!(median(vec![]), None);

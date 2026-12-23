@@ -324,8 +324,9 @@ pub fn reconcile(o: &[Obs], k: &[Obs]) -> Result<Vec<Value>, E> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    // Burden excludes not applicable and checks rounding.
     #[test]
-    fn burden_excludes_not_applicable_and_checks_rounding() {
+    fn burden_rounding_and_exclusions() {
         let mut c = Cell::default();
         c.set("Total - Shelter-cost-to-income ratio", Some(12215.0), "")
             .unwrap();

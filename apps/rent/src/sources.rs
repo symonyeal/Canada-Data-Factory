@@ -332,6 +332,7 @@ pub fn chs(t: &mut Table, r: &mut Registry) -> Result<Vec<Obs>, E> {
 }
 #[cfg(test)]
 mod tests {
+    /// Tenure labels.
     #[test]
     fn tenure_labels() {
         assert_eq!(super::tenure("Renter"), Some("all"));

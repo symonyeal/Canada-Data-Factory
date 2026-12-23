@@ -26,8 +26,9 @@ fn p(x: &[(&str, &str)]) -> Vec<(String, String)> {
     canada_data::kv(x)
 }
 
+// Affected products table parses din and two lots.
 #[test]
-fn test_affected_products_table_parses_din_and_two_lots() {
+fn test_affected_din_and_lots() {
     let rows = affected_products(&html());
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0]["Market Authorization"], "DIN 02510375");
@@ -83,8 +84,9 @@ fn test_trace_recall_to_lots_and_registry() {
     assert!(t.evidence().contains("recalls-rappels.canada.ca"));
 }
 
+/// Reload is idempotent and offline trace uses store.
 #[test]
-fn test_reload_is_idempotent_and_offline_trace_uses_store() {
+fn test_reload() {
     let (f, d) = (Fake::new(), tmp("reload"));
     let s = session(&f, &d, "prefer_fresh");
     s.trace("recall:RA-81816", &VIA, 2, 1000).unwrap();
@@ -104,8 +106,9 @@ fn test_reload_is_idempotent_and_offline_trace_uses_store() {
     assert_eq!(f.count(), n);
 }
 
+// Negative fixture other row lot never joins.
 #[test]
-fn test_negative_fixture_other_row_lot_never_joins() {
+fn test_other_row_lot() {
     let extra = "<tr class=\"even\"><td data-label=\"Brand\"><p>Product B</p></td><td><p>Product B</p></td>\
                  <td><p>DIN 09999999</p></td><td><p>Tablet</p></td><td><p>B 10mg</p></td><td><p>LOTC</p></td></tr>";
     let page = html().replacen("</tbody>", &format!("{extra}</tbody>"), 1);
@@ -131,8 +134,9 @@ fn test_negative_fixture_other_row_lot_never_joins() {
     assert_eq!(by_notice.len(), 3);
 }
 
+/// Changed payload supersedes and keeps history.
 #[test]
-fn test_changed_payload_supersedes_and_keeps_history() {
+fn test_supersede() {
     let (f, d) = (Fake::new(), tmp("supersede"));
     let s = session(&f, &d, "prefer_fresh");
     let v1 = s.load_product("02510375").unwrap().remove(0);
@@ -159,8 +163,9 @@ fn test_changed_payload_supersedes_and_keeps_history() {
     );
 }
 
+/// Scope rows without lots record unknown coverage.
 #[test]
-fn test_scope_rows_without_lots_record_unknown_coverage() {
+fn test_lot_coverage() {
     let row = |a: &str, l: &str| -> Map<String, Value> {
         [("Market Authorization", a), ("Lot", l)]
             .iter()
@@ -183,8 +188,9 @@ fn test_scope_rows_without_lots_record_unknown_coverage() {
     );
 }
 
+/// Role multiplicity is enforced.
 #[test]
-fn test_role_multiplicity_is_enforced() {
+fn test_role_multiplicity() {
     let (f, d) = (Fake::new(), tmp("roles"));
     let s = session(&f, &d, "prefer_fresh");
     let none = Map::new();
@@ -209,8 +215,9 @@ fn test_role_multiplicity_is_enforced() {
     assert!(graph::assert(&s.store, "scope", "k", &four, &none, &EV, 0.0).is_err());
 }
 
+/// Hub is reported and not expanded.
 #[test]
-fn test_hub_is_reported_and_not_expanded() {
+fn test_hub() {
     let (f, d) = (Fake::new(), tmp("hub"));
     let s = session(&f, &d, "prefer_fresh");
     let none = Map::new();

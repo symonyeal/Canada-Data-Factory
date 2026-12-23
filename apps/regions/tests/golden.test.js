@@ -15,7 +15,8 @@ const real=globalThis.fetch;
 test.before(()=>{globalThis.fetch=replay();clearCache();});
 test.after(()=>{globalThis.fetch=real;clearCache();});
 
-test('Census cohort: Manitoba among the thirteen provinces and territories',async()=>{
+// Census cohort: Manitoba among the thirteen provinces and territories.
+test('census cohort',async()=>{
   const P=await censusMany('PR',[CANADA.id,...areas.map(a=>a.id)],MEASURE_IDS),X=areas.map(a=>P.get(a.id)),i=areas.findIndex(a=>a.id===MB.id),C=P.get(CANADA.id);
   const age=measure('age'),un=measure('unemployment'),inc=measure('income'),rent=measure('renters');
   assert.equal(age.of(X[i]),38.4);assert.equal(age.of(C),41.6);
@@ -31,7 +32,8 @@ test('Census cohort: Manitoba among the thirteen provinces and territories',asyn
   close(f[0].x,4.465320516988797);close(f[0].d,5/13);
 });
 
-test('shift-share on recorded payroll jobs: Manitoba 2015 to 2025',async()=>{
+// Shift-share on recorded payroll jobs: Manitoba 2015 to 2025.
+test('shift-share',async()=>{
   const s=sephAt(await sephSectors(MB),2015,2025),r=shiftShare(s.rows,s.agg);
   assert.deepEqual(s.agg,{e0:583533,e1:629191,E0:15546233,E1:17917814});
   assert.equal(r.change,45658);assert.equal(r.published,17);

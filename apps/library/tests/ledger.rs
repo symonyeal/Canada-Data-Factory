@@ -39,8 +39,9 @@ fn inventory() -> Vec<(String, String)> {
     out
 }
 
+// Ledger covers the pinned inventory.
 #[test]
-fn ledger_covers_the_pinned_inventory() {
+fn inventory_ledger() {
     let mut r = csv::Reader::from_path(root().join("ledger.csv")).unwrap();
     let rows: Vec<csv::StringRecord> = r.records().map(Result::unwrap).collect();
     let ops: Vec<(String, String)> = rows

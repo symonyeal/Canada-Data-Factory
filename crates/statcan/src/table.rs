@@ -169,8 +169,9 @@ impl Table {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Disclosure zero and invalid values.
     #[test]
-    fn disclosure_zero_and_invalid_values() {
+    fn disclosure() {
         assert_eq!(number("0", "").unwrap(), Some(0.0));
         assert_eq!(number("", "F").unwrap(), None);
         assert_eq!(number("", "x").unwrap(), None);

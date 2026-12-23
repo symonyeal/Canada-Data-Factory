@@ -195,8 +195,9 @@ mod tests {
         Stage::new(&root).unwrap().path
     }
 
+    /// Interrupted writes keep the previous complete generation.
     #[test]
-    fn interrupted_writes_keep_the_previous_complete_generation() {
+    fn interrupted_writes() {
         let root = directory();
         let _lease = Lease::acquire(&root).unwrap();
         let stage = Stage::new(&root).unwrap();
@@ -217,8 +218,9 @@ mod tests {
         assert_eq!(fs::read(root.join("manifest.json")).unwrap(), pointer);
     }
 
+    /// Writer lease conflicts and releases.
     #[test]
-    fn writer_lease_conflicts_and_releases() {
+    fn writer_lease() {
         let root = directory();
         let lease = Lease::acquire(&root).unwrap();
         assert!(Lease::acquire(&root).is_err());
@@ -226,8 +228,9 @@ mod tests {
         assert!(Lease::acquire(&root).is_ok());
     }
 
+    // Full inventory and existing generations are verified.
     #[test]
-    fn full_inventory_and_existing_generations_are_verified() {
+    fn generation_inventory() {
         let root = directory();
         let _lease = Lease::acquire(&root).unwrap();
         let stage = Stage::new(&root).unwrap();
@@ -244,8 +247,9 @@ mod tests {
         assert!(stage.commit(json!({"revision": "v1"})).is_err());
     }
 
+    // Semantic inputs select a new generation and legacy is explicit.
     #[test]
-    fn semantic_inputs_select_a_new_generation_and_legacy_is_explicit() {
+    fn generation_selection_and_legacy() {
         let root = directory();
         assert!(resolve(&root).is_err());
         for n in ["places.csv", "observations.csv", "sources.json"] {

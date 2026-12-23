@@ -272,8 +272,9 @@ mod tests {
         vec![[x, y], [x + s, y], [x + s, y + s], [x, y + s]]
     }
 
+    /// Shared edge is one arc used in both directions.
     #[test]
-    fn shared_edge_is_one_arc_used_in_both_directions() {
+    fn shared_edge() {
         // Two unit squares side by side: the shared edge x = 1 is one arc, referenced forward and reversed.
         let t = build(&[vec![vec![sq(0, 0, 1)]], vec![vec![sq(1, 0, 1)]]]);
         let all: Vec<i64> = t
@@ -296,8 +297,9 @@ mod tests {
         }
     }
 
+    // Island in a hole is one closed arc.
     #[test]
-    fn island_in_a_hole_is_one_closed_arc() {
+    fn island_arc() {
         // A square with a hole, and the island filling the hole: one closed arc for both rings.
         let t = build(&[
             vec![vec![sq(0, 0, 4), sq(1, 1, 2).into_iter().rev().collect()]],
@@ -307,8 +309,9 @@ mod tests {
         assert_eq!(arc(t.shapes[0][0][1][0]).0, arc(t.shapes[1][0][0][0]).0);
     }
 
+    // Dissolve of a two by two grid is its outline.
     #[test]
-    fn dissolve_of_a_two_by_two_grid_is_its_outline() {
+    fn grid_outline() {
         let cells: Vec<Vec<Polygon>> = [(0, 0), (1, 0), (0, 1), (1, 1)]
             .iter()
             .map(|&(x, y)| vec![vec![sq(x, y, 1)]])
@@ -324,8 +327,9 @@ mod tests {
         }
     }
 
+    /// Dissolve keeps an arc with nonzero net use.
     #[test]
-    fn dissolve_keeps_an_arc_with_nonzero_net_use() {
+    fn dissolve_net_use() {
         // A unit square (one closed arc) and a zero-area feature tracing that arc out and back: the arc is used three
         // times with net +1, and the union is still the square.
         let t = build(&[vec![vec![sq(0, 0, 1)]]]);
@@ -339,8 +343,9 @@ mod tests {
         assert_eq!(area2(&positions(&t.arcs, &d[0][0][0])), 2.0);
     }
 
+    /// Dissolve keeps a hole left by an excluded feature.
     #[test]
-    fn dissolve_keeps_a_hole_left_by_an_excluded_feature() {
+    fn dissolve_hole() {
         // Ring of eight cells around a centre cell in another group: the union is an exterior with one hole.
         let mut cells = Vec::new();
         let mut group = Vec::new();

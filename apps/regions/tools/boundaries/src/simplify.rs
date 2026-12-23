@@ -120,16 +120,18 @@ pub fn guard(w: &[Vec<f64>], kept: &mut [Vec<bool>], rings: &[&Vec<i64>]) {
 mod tests {
     use super::*;
 
+    /// Collinear positions go first and endpoints stay.
     #[test]
-    fn collinear_positions_go_first_and_endpoints_stay() {
+    fn collinear() {
         let w = areas(&[[0.0, 0.0], [1.0, 0.0], [2.0, 1.0], [3.0, 0.0], [4.0, 0.0]]);
         assert!(w[0].is_infinite() && w[4].is_infinite());
         assert!(w[2] > w[1] && w[2] > w[3]);
         assert_eq!(keep(&w, w[2]), vec![true, false, true, false, true]);
     }
 
+    /// Areas are monotone in removal order.
     #[test]
-    fn areas_are_monotone_in_removal_order() {
+    fn monotone_removal() {
         // The spike at index 2 is removed after a smaller neighbour; its area never drops below that neighbour's.
         let a = [[0.0, 0.0], [1.0, 0.1], [2.0, 0.0], [3.0, 5.0], [4.0, 0.0]];
         let w = areas(&a);

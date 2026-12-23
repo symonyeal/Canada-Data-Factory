@@ -3,14 +3,16 @@ import assert from 'node:assert/strict';
 import {coord,industryData,businessMatrix,businessIndustry} from '../site/js/api.js';
 import {clearCache} from '../site/js/transport.js';
 
-test('an omitted business series is zero only when its published classified total is zero',()=>{
+// An omitted business series is zero only when its published classified total is zero.
+test('omitted business series',()=>{
   const matched=[1,2,3].map(i=>({g:{id:String(i),name:`Area ${i}`},member:{memberId:i}}));
   const points=new Map([1,2,3].map((i,j)=>[coord([i,1,1]),[{value:[10,0,12][j]}]]));
   points.set(coord([3,1,2]),[{value:5}]);
   assert.deepEqual([...businessMatrix(matched,points,2,1).values()].map(r=>r.values[0]),[null,0,5]);
 });
 
-test('business-count specialization requires complete denominators',async()=>{
+// Business-count specialization requires complete denominators.
+test('business denominators',async()=>{
   const real=globalThis.fetch;clearCache();
   const t={productId:1,cubeTitleEn:'Canadian Business Counts, with employees, June 2026',releaseTime:'2026-08-01'};
   const m={dimension:[
@@ -38,7 +40,8 @@ test('business-count specialization requires complete denominators',async()=>{
   } finally {globalThis.fetch=real;clearCache();}
 });
 
-test('suppressed industry rows cannot create a partial LQ denominator when the total is missing',async()=>{
+// Suppressed industry rows cannot create a partial LQ denominator when the total is missing.
+test('suppressed industry rows',async()=>{
   const real=globalThis.fetch;clearCache();
   const m={productId:'14100202',cubeEndDate:'2025-01-01',dimension:[
     {member:[{memberId:1,classificationCode:'46'},{memberId:2,classificationCode:'11124'}]},

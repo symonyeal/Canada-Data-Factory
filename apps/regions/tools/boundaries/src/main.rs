@@ -459,8 +459,9 @@ fn outlines(cache: &Path, out: &Path) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    /// Quantized rings decode on the grid with y downward.
     #[test]
-    fn quantized_rings_decode_on_the_grid_with_y_downward() {
+    fn quantized_rings() {
         // Origin (-142°, 84°), cell 1e-4° = 1000 P units; the closing position and repeats are dropped.
         let r = ring(
             &json!([[10, 20], [5, 0], [0, 5], [0, 0], [-5, -5]]),
@@ -489,8 +490,9 @@ mod tests {
         );
     }
 
+    /// Clockwise rings are exteriors and holes join the smallest container.
     #[test]
-    fn clockwise_rings_are_exteriors_and_holes_join_the_smallest_container() {
+    fn hole_assignment() {
         let cw = |x: i64, y: i64, s: i64| vec![[x, y], [x, y + s], [x + s, y + s], [x + s, y]];
         let ccw = |x: i64, y: i64, s: i64| {
             let mut r = cw(x, y, s);

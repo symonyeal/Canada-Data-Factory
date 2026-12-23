@@ -42,8 +42,9 @@ fn directory() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("target/retrieval-tests/{id}"))
 }
 
+/// Json retries status html and arcgis errors.
 #[test]
-fn json_retries_status_html_and_arcgis_errors() {
+fn json_retries() {
     let (url, handle) = server(vec![
         ("503 Service Unavailable", "retry"),
         ("200 OK", "<html>bad node</html>"),
@@ -57,8 +58,9 @@ fn json_retries_status_html_and_arcgis_errors() {
     handle.join().unwrap();
 }
 
+/// Bytes retry and cache preserves accepted provenance.
 #[test]
-fn bytes_retry_and_cache_preserves_accepted_provenance() {
+fn cache_provenance() {
     let (url, handle) = server(vec![
         ("503 Service Unavailable", "retry"),
         ("200 OK", "accepted"),
@@ -78,8 +80,9 @@ fn bytes_retry_and_cache_preserves_accepted_provenance() {
     assert_eq!(fs::read(p).unwrap(), b"accepted");
 }
 
+// Invalid download is never accepted.
 #[test]
-fn invalid_download_is_never_accepted() {
+fn invalid_download() {
     let (url, handle) = server(vec![("200 OK", "invalid")]);
     let p = directory().join("comparison.csv");
     assert!(cache::source(&p, &url, 5, |_| Err("invalid source".into())).is_err());
@@ -88,8 +91,9 @@ fn invalid_download_is_never_accepted() {
     assert!(!p.with_extension("retrieval.json").exists());
 }
 
+/// Legacy cache uses file time without network.
 #[test]
-fn legacy_cache_uses_file_time_without_network() {
+fn legacy_cache() {
     let p = directory().join("comparison.csv");
     fs::create_dir_all(p.parent().unwrap()).unwrap();
     fs::write(&p, "cached").unwrap();

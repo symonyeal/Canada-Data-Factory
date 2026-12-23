@@ -5,7 +5,8 @@ import {memoRequest,request,clearCache,SourceError,journal} from '../site/js/tra
 
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
 
-test('semantic rejection is evicted and decoder contracts are isolated',async()=>{
+// Semantic rejection is evicted and decoder contracts are isolated.
+test('semantic rejection',async()=>{
   const real=globalThis.fetch;clearCache();let calls=0;
   globalThis.fetch=async()=>new Response(JSON.stringify(++calls===1?{}:{value:7}));
   const options={contract:'value-v1',decode:d=>{if(!Number.isFinite(d.value))throw new SourceError('malformed','Missing value');return d.value;}};
@@ -17,7 +18,8 @@ test('semantic rejection is evicted and decoder contracts are isolated',async()=
   } finally {globalThis.fetch=real;clearCache();}
 });
 
-test('one cancelled consumer preserves a shared read; the last consumer cancels it',async()=>{
+// One cancelled consumer preserves a shared read; the last consumer cancels it.
+test('shared cancellation',async()=>{
   const real=globalThis.fetch;clearCache();let calls=0,aborts=0,finish;
   globalThis.fetch=(_,options)=>{calls++;return new Promise((resolve,reject)=>{
     finish=()=>resolve(new Response('{"value":7}'));
@@ -33,7 +35,8 @@ test('one cancelled consumer preserves a shared read; the last consumer cancels 
   } finally {globalThis.fetch=real;clearCache();}
 });
 
-test('all physical OECD reads share two permits, including hedges and queued cancellation',async()=>{
+// All physical OECD reads share two permits, including hedges and queued cancellation.
+test('oecd permits',async()=>{
   const real=globalThis.fetch;clearCache();let active=0,peak=0,calls=0;
   const finish=[];
   globalThis.fetch=(_,options)=>new Promise((resolve,reject)=>{
@@ -54,7 +57,8 @@ test('all physical OECD reads share two permits, including hedges and queued can
   } finally {globalThis.fetch=real;clearCache();}
 });
 
-test('fulfilled cache and request journal are bounded',async()=>{
+// Fulfilled cache and request journal are bounded.
+test('bounded cache',async()=>{
   const real=globalThis.fetch;clearCache();let calls=0;
   globalThis.fetch=async()=>{calls++;return new Response('{}');};
   try {
@@ -65,7 +69,8 @@ test('fulfilled cache and request journal are bounded',async()=>{
   } finally {globalThis.fetch=real;clearCache();}
 });
 
-test('a rejected request from before Refresh cannot evict its replacement',async()=>{
+// A rejected request from before Refresh cannot evict its replacement.
+test('stale rejection',async()=>{
   const store=new Map();let reject;
   const old=memoRequest(store,'area',()=>new Promise((_,no)=>{reject=no;}));
   await Promise.resolve();store.clear();
@@ -75,7 +80,8 @@ test('a rejected request from before Refresh cannot evict its replacement',async
   assert.equal(await memoRequest(store,'area',()=>99),42);
 });
 
-test('WDS empty and suppression markers remain missing after scaling',async()=>{
+// WDS empty and suppression markers remain missing after scaling.
+test('wds suppression',async()=>{
   const real=globalThis.fetch;clearCache();
   globalThis.fetch=async()=>new Response(JSON.stringify([{status:'SUCCESS',object:{coordinate:'1',vectorDataPoint:
     [null,'','..','x',0,2].map((value,i)=>({refPer:String(2020+i),value,scalarFactorCode:3}))}}]));
@@ -84,7 +90,8 @@ test('WDS empty and suppression markers remain missing after scaling',async()=>{
   } finally {globalThis.fetch=real;clearCache();}
 });
 
-test('text and JSON decoding of the same endpoint have separate cache entries',async()=>{
+// Text and JSON decoding of the same endpoint have separate cache entries.
+test('text json cache',async()=>{
   const real=globalThis.fetch;clearCache();let calls=0;
   globalThis.fetch=async()=>{calls++;return new Response('{"value":7}');};
   try {

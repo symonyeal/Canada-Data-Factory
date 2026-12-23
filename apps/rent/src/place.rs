@@ -321,8 +321,9 @@ pub fn validate(o: &[Obs], r: &Registry) -> Result<(), E> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Dguid ids ignore vintage and keep levels.
     #[test]
-    fn dguid_ids_ignore_vintage_and_keep_levels() {
+    fn dguid_ids() {
         let mut r = Registry::default();
         assert_eq!(
             r.dguid("2011S0504810", "Lethbridge, Alberta", 1).unwrap().0,
@@ -350,8 +351,9 @@ mod tests {
         assert_eq!(r.dguid("2021A00001124", "Canada", 1).unwrap().0, "can");
         assert!(r.dguid("2021A00011", "Atlantic provinces", 1).is_none());
     }
+    /// Names lose suffixes and match across sources.
     #[test]
-    fn names_lose_suffixes_and_match_across_sources() {
+    fn place_names() {
         assert_eq!(
             clean("Abbotsford - Mission (CMA), B.C."),
             "Abbotsford–Mission"
