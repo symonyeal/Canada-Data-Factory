@@ -1,7 +1,7 @@
 family,operation,state,target,test,note
-meta,execute_batch,supported,Session::fetch(&[requests]),test_batch_merges_compatible_requests_and_projects_each,
+meta,execute_batch,supported,Session::fetch(&[requests]),test_batch,
 meta,list_modules,supported,canada search / registry::search,test_cli_exit_codes,
-meta,plan_query,supported,canada explain,test_explain_is_offline_and_shows_one_merged_request,
+meta,plan_query,supported,canada explain,test_explain,
 alberta,alberta_search_datasets,merged,canada call ckan package_search --portal alberta,,
 alberta,alberta_get_dataset_details,merged,canada call ckan package_show --portal alberta,,
 alberta,alberta_query_dataset,merged,canada call ckan datastore_search --portal alberta,,
@@ -26,7 +26,7 @@ alberta,alberta_get_water_advisories,pending,,,specialised dataset or derivation
 alberta,alberta_get_crop_production,pending,,,specialised dataset or derivation not mapped
 alberta,alberta_get_population_estimates,pending,,,specialised dataset or derivation not mapped
 alberta,alberta_get_provincial_parks,pending,,,specialised dataset or derivation not mapped
-bank_of_canada,boc_get_exchange_rates,supported,canada fetch boc.valet,test_cold_request_then_fresh_second_process_sends_nothing; live,
+bank_of_canada,boc_get_exchange_rates,supported,canada fetch boc.valet,test_warm_cache; live,
 bank_of_canada,boc_get_interest_rates,merged,canada fetch boc.valet --series V39079,,same adapter as FX
 bank_of_canada,boc_get_commodity_prices,merged,canada call valet observations/group/BCPI_MONTHLY,,
 bank_of_canada,boc_get_inflation_data,merged,canada call valet observations/group/CPI_MONTHLY,,
@@ -68,7 +68,7 @@ datastore,ds_list_tables,replaced,canada tables,test_user_tables,
 datastore,ds_get_schema,replaced,"canada sql ""describe <t>""",test_user_tables,
 datastore,ds_drop_table,replaced,canada drop,test_user_tables,files removed by canada gc
 drug_database,drug_search,unavailable,,,brandname query timed out on 2026-12-16; DIN lookup works
-drug_database,drug_get_details,supported,canada trace din:<din> / canada call dpd drugproduct,test_trace_recall_to_lots_and_registry; live,
+drug_database,drug_get_details,supported,canada trace din:<din> / canada call dpd drugproduct,test_trace; live,
 drug_database,drug_get_ingredients,supported,canada call dpd activeingredient,live,
 drug_database,drug_get_routes,merged,canada call dpd route,,fixture recorded
 drug_database,drug_search_companies,pending,,,company resource answers by id only
@@ -188,7 +188,7 @@ quebec,quebec_get_electricity_data,pending,,,specialised dataset or derivation n
 quebec,quebec_get_protected_areas,pending,,,specialised dataset or derivation not mapped
 recalls,recalls_get_recent,merged,canada call recalls export,,sort by Last updated
 recalls,recalls_search,supported,canada call recalls export <field>=<text>,live,"daily export, local filter"
-recalls,recalls_get_details,supported,canada trace recall:<id>,test_trace_recall_to_lots_and_registry; live,affected-products table parsed
+recalls,recalls_get_details,supported,canada trace recall:<id>,test_trace; live,affected-products table parsed
 recalls,recalls_get_food,merged,canada call recalls export Organization=CFIA,,
 recalls,recalls_get_vehicles,merged,canada call recalls export Organization=TC,,Transport Canada rows in the same export
 recalls,recalls_get_health_products,merged,canada call recalls export Category=Drugs,,
@@ -210,7 +210,7 @@ statcan,sc_get_cube_metadata,supported,canada call wds getCubeMetadata,live,
 statcan,sc_get_code_sets,merged,canada call wds getCodeSets,,
 statcan,sc_get_series_info_by_vector,merged,canada call wds getSeriesInfoFromVector,,
 statcan,sc_get_series_info_by_coord,merged,canada call wds getSeriesInfoFromCubePidCoord,,no caller since 2026-12-20: the migration build reads the full table 17-10-0009; no offline test
-statcan,sc_get_data_by_vector,supported,canada fetch statcan.vector,test_wds_values_are_requantized_exactly_and_suppression_kept; live,
+statcan,sc_get_data_by_vector,supported,canada fetch statcan.vector,test_quantize; live,
 statcan,sc_get_data_by_coord,merged,canada call wds getDataFromCubePidCoordAndLatestNPeriods,,
 statcan,sc_get_data_by_date_range,supported,canada fetch statcan.vector --from --to,live,
 statcan,sc_get_bulk_vector_data,merged,canada call wds getBulkVectorDataByRange,,

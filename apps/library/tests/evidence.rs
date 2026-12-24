@@ -43,8 +43,9 @@ fn test_affected_din_and_lots() {
     );
 }
 
+/// A recall traces to its lots and its registered product.
 #[test]
-fn test_trace_recall_to_lots_and_registry() {
+fn test_trace() {
     let (f, d) = (Fake::new(), tmp("trace"));
     let t = session(&f, &d, "prefer_fresh")
         .trace("recall:RA-81816", &VIA, 2, 1000)

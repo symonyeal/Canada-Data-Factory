@@ -46,8 +46,9 @@ fn test_valet() {
     assert_eq!(meta["FXUSDCAD"]["unit"], "Canadian dollars per US dollar");
 }
 
+/// After a cold request, a second process on the fresh store sends nothing.
 #[test]
-fn test_cold_request_then_fresh_second_process_sends_nothing() {
+fn test_warm_cache() {
     let (f, d) = (Fake::new(), tmp("cold"));
     let r = session(&f, &d, "prefer_fresh")
         .fetch(&[usd_eur()], None)
@@ -113,8 +114,9 @@ fn test_lease() {
     assert_eq!(f.count(), 1);
 }
 
+/// Compatible requests merge into one, and each caller gets its own projection.
 #[test]
-fn test_batch_merges_compatible_requests_and_projects_each() {
+fn test_batch() {
     let (f, d) = (Fake::new(), tmp("batch"));
     let s = session(&f, &d, "prefer_fresh");
     let r = s
@@ -332,8 +334,9 @@ fn test_invalid_request() {
     assert_eq!(f.count(), 0);
 }
 
+/// Explain works offline and shows one merged request.
 #[test]
-fn test_explain_is_offline_and_shows_one_merged_request() {
+fn test_explain() {
     let (f, d) = (Fake::new(), tmp("explain"));
     let p = session(&f, &d, "prefer_fresh")
         .explain(&[
@@ -375,8 +378,9 @@ fn test_csv() {
     );
 }
 
+/// WDS values are requantized exactly and suppression is kept.
 #[test]
-fn test_wds_values_are_requantized_exactly_and_suppression_kept() {
+fn test_quantize() {
     let body = br#"[{"status": "SUCCESS", "object": {"vectorId": 1, "productId": 17100009, "coordinate": "1",
         "vectorDataPoint": [
             {"refPer": "2025-01-01", "value": 4.1435888E7, "decimals": 0, "statusCode": 0, "symbolCode": 0},
